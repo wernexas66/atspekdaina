@@ -68,10 +68,16 @@ async function round(names,daily,cover,id,album,yr,opts,ex){
   const day=new Date().toLocaleDateString("sv",{timeZone:"Europe/Vilnius"});
   const rnd=daily?seeded(day):Math.random;
   const P0=p;if(ex&&ex.size&&!id){const q=p.filter(x=>!ex.has(String(x.id)));if(q.length)p=q}
-  let i=id?Math.max(0,p.findIndex(x=>String(x.id)===id)):Math.floor(rnd()*p.length);
+  const R=(f,artist)=>({opts:opts?mkOpts(p,artist,names):undefined,year:+(f.release_date||"").slice(0,4)||0,id:f.id,title:f.title_short||f.title,artist,cover:f.album&&(f.album.cover_medium||f.album.cover),coverBig:f.album&&(f.album.cover_big||f.album.cover_xl),album:f.album&&f.album.title,albumId:f.album&&f.album.id,preview:f.preview,start:rnd()*14});
+  let i=id?p.findIndex(x=>String(x.id)===id):-1;
+  if(id&&i<0){ // sąrašas tarp užklausų pasikeitė (gilus surinkimas) – paimame būtent prašomą dainą tiesiogiai, o ne pirmą sąraše
+    const f=await dz("/track/"+id,true);
+    if(f&&f.preview&&(!yr||+(f.release_date||"").slice(0,4)>1900))return R(f,(f.artist&&f.artist.name)||names[0]);
+  }
+  if(i<0)i=Math.floor(rnd()*p.length);
   for(let k=0;k<10;k++,i=(i+1)%p.length){
     const f=await dz("/track/"+p[i].id,true); // šviežia peržiūros nuoroda (jos greitai nebegalioja)
-    if(f.preview&&(!yr||+(f.release_date||"").slice(0,4)>1900))return{opts:opts?mkOpts(p,p[i].artist,names):undefined,year:+(f.release_date||"").slice(0,4)||0,id:f.id,title:f.title_short||f.title,artist:p[i].artist,cover:f.album&&(f.album.cover_medium||f.album.cover),coverBig:f.album&&(f.album.cover_big||f.album.cover_xl),album:f.album&&f.album.title,albumId:f.album&&f.album.id,preview:f.preview,start:rnd()*14};
+    if(f.preview&&(!yr||+(f.release_date||"").slice(0,4)>1900))return R(f,p[i].artist);
   }
   throw new Error("Nepavyko rasti dainos");
 }
@@ -132,7 +138,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v16";
+const VER="v17";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----
