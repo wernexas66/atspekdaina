@@ -13,6 +13,7 @@
 <p><button id="cd">Išvalyti šiandienos</button> <button id="ca">Išvalyti viską</button> <button id="ex">Eksportuoti JSON</button></p>
 <div id="o"></div>
 <h3>Multiplayer kambariai</h3><div id="rm"></div>
+<h3>Atlikėjo diagnostika</h3><input id="dg" placeholder="pvz. Pitbull"> <button id="dgb">Tikrinti</button><pre id="dgo" class="box" style="white-space:pre-wrap"></pre>
 <h3>Draudžiami vardų žodžiai</h3><input id="bw" placeholder="žodis"> <button id="ba">Pridėti</button><div id="bl"></div>
 </div>
 <script>
@@ -33,6 +34,7 @@ $("go").onclick=function(){$("msg").textContent="Kraunama...";run({})};$("k").on
 $("cd").onclick=function(){if(confirm("Išvalyti šiandienos lentelę?"))run({clear:"day"})};
 $("ca").onclick=function(){if(confirm("IŠVALYTI VISĄ lentelę?"))run({clear:"all"})};
 $("sv").onclick=function(){run({mult:+$("mu").value,banner:$("bn").value})};
+$("dgb").onclick=function(){var n=$("dg").value.trim();if(n){$("dgo").textContent="Tikrinama...";api({diag:n}).then(function(d){$("dgo").textContent=d.diag?JSON.stringify(d.diag,null,1):(d.error||"nieko")})}};
 $("ab").onclick=function(){var n=$("an").value.trim(),p=+$("ap").value;if(n.length>=2){run({addp:{n:n,p:p||0}});$("an").value="";$("ap").value=""}};
 $("ba").onclick=function(){var w=$("bw").value.trim();if(w){run({ban:w});$("bw").value=""}};
 $("bl").onclick=function(e){var a=e.target.closest("a");if(a){e.preventDefault();run({unban:a.getAttribute("data-u")})}};

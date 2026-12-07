@@ -132,7 +132,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v15";
+const VER="v16";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----
@@ -195,6 +195,16 @@ const server=http.createServer(async(req,res)=>{
       const j=await readJ(req);
       if(!process.env.ADMIN_KEY)return send(res,403,{error:"Serveryje nenustatytas ADMIN_KEY (Render Environment)"});
       if(j.key!==process.env.ADMIN_KEY)return send(res,403,{error:"Neteisingas raktas"});
+      let diag;
+      if(j.diag){const name=String(j.diag).slice(0,60);diag={name};
+        try{const a=await findArtist(name);if(!a)diag.klaida="Atlikėjas nerastas Deezer";else{
+          diag.rastas=a.name+" (id "+a.id+")";
+          const top=((await dz(`/artist/${a.id}/top?limit=100`,true)).data)||[],se=((await dz("/search?limit=100&q="+encodeURIComponent(`artist:"${a.name}"`),true)).data)||[];
+          diag.top={viso:top.length,jo:top.filter(x=>x.artist&&x.artist.id===a.id).length};
+          diag.paieska={viso:se.length,jo:se.filter(x=>x.artist&&x.artist.id===a.id).length};
+          const pl=await tracksOf(name);diag.baseinas=pl.length;diag.pavyzdys=pl.slice(0,12).map(x=>x.title);
+          let ok=0;const smp=pl.slice(0,8);for(const t of smp){const f=await dz("/track/"+t.id,true);if(f&&f.preview)ok++}
+          diag.perziuros=ok+" iš "+smp.length+" patikrintų turi peržiūros garsą"}}catch(e){diag.klaida=String(e&&e.message||e)}}
       const cl=x=>String(x||"").replace(/[<>&"]/g,"").trim().slice(0,16),dk="lb:"+day();
       if(j.del){await lbDel(String(j.del));await ownDel(String(j.del))}
       if(j.rename&&j.rename.from&&cl(j.rename.to).length>=2){const f=String(j.rename.from),b=cl(j.rename.to),o=await ownGet(f);await lbRename(f,b);await ownDel(f);if(o!=null)await ownSet(b,o)}
@@ -212,7 +222,7 @@ const server=http.createServer(async(req,res)=>{
       if(j.banner!=null){cfg.banner=String(j.banner).slice(0,160).trim();await saveCfg()}
       if(j.closeRoom)rooms.delete(String(j.closeRoom).toUpperCase());
       const all=await lbTop("lb:all",1000);
-      return send(res,200,{all:all.slice(0,200),day:await lbTop(dk,200),banned,cfg,saugykla:UP?"Upstash (nuolatinė)":"atmintis (išsivalo)",
+      return send(res,200,{diag,all:all.slice(0,200),day:await lbTop(dk,200),banned,cfg,saugykla:UP?"Upstash (nuolatinė)":"atmintis (išsivalo)",
         stats:{zaidejai:all.length,taskai:all.reduce((a,x)=>a+x.p,0)},rooms:[...rooms.values()].map(r=>({code:r.code,players:Object.keys(r.players).length,phase:r.phase}))});
     }
     if(u.pathname==="/api/mp"&&req.method==="POST"){

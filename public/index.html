@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v15">
+<meta name="app-version" content="v16">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -239,7 +239,7 @@ body{align-items:flex-start;gap:24px}
 @media (max-width:520px){.stamp{font-size:1.4rem;padding:4px 12px}}
 .mpmsg{font-size:1.5rem;font-weight:800;margin:6px 0;min-height:1.6em}
 .banner{background:var(--amber);color:#1b1405;padding:10px 14px;border-radius:12px;margin-bottom:12px;font-weight:700;text-align:center}
-.lastw{margin-top:6px;color:#ff5a5a;font-weight:800;letter-spacing:.3px}
+.lastw{color:#ff5a5a;font-weight:800;letter-spacing:.3px}
 /* naujas dizainas */
 body{background:radial-gradient(900px 520px at 85% -10%,#2a5d7e 0,transparent 60%),radial-gradient(700px 500px at -5% 105%,#4a3414 0,transparent 55%),#091722}
 h1{background:linear-gradient(180deg,#fff7e0,#f2b441);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-1.5px}
@@ -254,7 +254,7 @@ h1{background:linear-gradient(180deg,#fff7e0,#f2b441);-webkit-background-clip:te
 .track.pl .fill{animation:sheen 1s linear infinite}
 @keyframes glowp{0%,100%{box-shadow:0 0 6px rgba(242,180,65,.18)}50%{box-shadow:0 0 20px rgba(242,180,65,.5)}}
 @keyframes sheen{from{background-position:200% 0}to{background-position:0 0}}
-.lastw{display:inline-block;background:rgba(255,90,90,.12);border:1px solid rgba(255,90,90,.5);padding:4px 12px;border-radius:99px}
+.lastw{display:block;width:max-content;max-width:100%;margin:10px auto 0;background:rgba(255,90,90,.12);border:1px solid rgba(255,90,90,.5);padding:4px 12px;border-radius:99px}
 @media(prefers-reduced-motion:reduce){.track.pl,.track.pl .fill{animation:none}}
 </style>
 </head>
@@ -318,7 +318,7 @@ h1{background:linear-gradient(180deg,#fff7e0,#f2b441);-webkit-background-clip:te
     <div class="err" id="err" hidden></div>
   </section>
   <div id="reveal" hidden></div>
-  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v15</span></footer>
+  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v16</span></footer>
   <p class="seo">Atspėk dainą yra nemokamas lietuvių muzikos žaidimas. Klausykis trumpo dainos klipo, atspėk pavadinimą, žaisk dienos dainą, viršelių režimą arba su draugais.</p>
 </main>
 <aside class="lb" id="lb"><h3>Lyderiai</h3><div class="lbtabs"><button id="lbDay" class="on">Šiandien</button><button id="lbAll">Viso</button></div><ol id="lbList"></ol><input type="text" id="lbNick" maxlength="16" placeholder="Slapyvardis (spausk, kad pakeistum)" autocomplete="off" readonly><button class="lbbtn" id="lbNickBtn">Keisti slapyvardį</button><p class="lbhint" id="lbHint"></p></aside>
