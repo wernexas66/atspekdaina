@@ -22,6 +22,9 @@ select option{background:var(--bg2);color:var(--ink)}
 .r .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r .p{color:var(--amber);min-width:48px;text-align:right}
 .r select{max-width:150px;font-size:14px;padding:6px 8px}
 .rk{color:var(--mute);width:24px;font-size:.85rem}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.bdg{font-size:.7rem;border:1px solid var(--amber);color:var(--amber);border-radius:99px;padding:1px 7px;margin-left:4px}.bdg.off{border-color:var(--mute);color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:6px 4px;text-align:right;border-bottom:1px solid rgba(36,80,107,.6)}th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:600}td b{color:var(--amber)}
 .err{color:var(--bad)}.okm{color:var(--ok)}
 .tag{display:inline-block;background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:4px 10px;margin:3px}.tag a{color:var(--bad);text-decoration:none;margin-left:4px}
 pre{white-space:pre-wrap;background:rgba(9,23,34,.6);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0 0;font-size:.85rem;color:#cfe3ef}
@@ -36,6 +39,7 @@ pre{white-space:pre-wrap;background:rgba(9,23,34,.6);border:1px solid var(--line
 <div id="panel" hidden>
  <div class="card"><h2>Apžvalga</h2><div class="stats" id="st"></div><div class="hint" id="info"></div></div>
 
+ <div class="card"><h2>Statistika (7 dienos)</h2><div style="overflow-x:auto"><table id="s7"></table></div><div class="hint">Atidarymai – puslapio užkrovimai (įskaitant robotus), lankytojai – apytiksliai pagal unikalius adresus. Be Upstash skaitikliai išsivalo perkrovus serverį.</div></div>
  <div class="card"><h2>Žaidėjai</h2>
   <div class="row"><input id="fl" placeholder="Ieškoti žaidėjo..."><div class="tabs" style="margin:0"><button id="tAll" class="on">Viso</button><button id="tDay">Šiandien</button></div></div>
   <div id="o"></div></div>
@@ -67,16 +71,21 @@ pre{white-space:pre-wrap;background:rgba(9,23,34,.6);border:1px solid var(--line
 var $=function(i){return document.getElementById(i)},last=null,tab="all";
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function api(b){b.key=$("k").value;return fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json()})}
-var FULL='<option value="">Veiksmas...</option><option value="delta">Pridėti / atimti taškus</option><option value="set">Nustatyti taškus</option><option value="zero">Nulinti</option><option value="ren">Pervadinti / sujungti</option><option value="free">Atlaisvinti vardą</option><option value="del">Ištrinti</option><option value="banp">Ištrinti ir uždrausti</option>';
-var DAY='<option value="">Veiksmas...</option><option value="delta">Pridėti / atimti taškus</option><option value="set">Nustatyti taškus</option><option value="del">Ištrinti</option>';
+var EXTRA='<option value="color">Spalva vardui</option><option value="pin">Prisegti viršuje / atsegti</option><option value="hide">Paslėpti / rodyti lentelėje</option>';
+var FULL='<option value="">Veiksmas...</option><option value="delta">Pridėti / atimti taškus</option><option value="set">Nustatyti taškus</option><option value="zero">Nulinti</option><option value="ren">Pervadinti / sujungti</option><option value="free">Atlaisvinti vardą</option><option value="del">Ištrinti</option><option value="banp">Ištrinti ir uždrausti</option>'+EXTRA;
+var DAY='<option value="">Veiksmas...</option><option value="delta">Pridėti / atimti taškus</option><option value="set">Nustatyti taškus</option><option value="del">Ištrinti</option>'+EXTRA;
+var COLS={"auksine":"#f2b441","sidabrine":"#d7e1e8","bronzine":"#e0a070","raudona":"#ff5a5a","oranzine":"#ff9a3c","geltona":"#ffe14d","zalia":"#5be08a","melyna":"#4aa8ff","violetine":"#b388ff","roze":"#ff7ac6","balta":"#ffffff"};
 function rows(l,day){var f=$("fl").value.trim().toLowerCase();if(f)l=l.filter(function(x){return x.n.toLowerCase().indexOf(f)>-1});
- return l.length?l.map(function(x,i){var n=esc(x.n);return '<div class="r"><span class="rk">'+(i+1)+'</span><span class="n">'+n+'</span><b class="p">'+x.p+'</b><select data-n="'+n+'" data-d="'+(day?1:0)+'">'+(day?DAY:FULL)+'</select></div>'}).join(""):"<p class=hint>Tuščia</p>"}
+ var cf=(last&&last.cfg)||{},cl=cf.colors||{},pn=cf.pins||[],hd=cf.hidden||[];
+ return l.length?l.map(function(x,i){var n=esc(x.n),c=cl[x.n],tg=(pn.indexOf(x.n)>-1?' <span class="bdg">prisegtas</span>':'')+(hd.indexOf(x.n)>-1?' <span class="bdg off">paslėptas</span>':'');return '<div class="r"><span class="rk">'+(i+1)+'</span><span class="n">'+(c?'<i class="dot" style="background:'+esc(c)+'"></i>':'')+n+tg+'</span><b class="p">'+x.p+'</b><select data-n="'+n+'" data-d="'+(day?1:0)+'">'+(day?DAY:FULL)+'</select></div>'}).join(""):"<p class=hint>Tuščia</p>"}
 function draw(){if(!last)return;$("o").innerHTML=rows(tab==="all"?last.all:last.day,tab==="day")}
 function fmt(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+" val. ":"")+m+" min."}
 function show(d){if(d.error){$("panel").hidden=true;$("msg").className="hint err";$("msg").textContent=d.error;return}last=d;$("msg").className="hint okm";$("msg").textContent=d.note||"";$("panel").hidden=false;
  $("st").innerHTML=[["Žaidėjų lentelėje",d.stats.zaidejai],["Taškų iš viso",d.stats.taskai],["Daugiklis","x"+d.cfg.mult],["Kambarių",d.rooms.length],["Saugykla",d.saugykla.split(" ")[0]]].map(function(a){return '<div class="stat"><b>'+esc(a[1])+'</b><span>'+a[0]+'</span></div>'}).join("");
  if(d.info)$("info").textContent="Versija "+d.info.ver+" · veikia "+fmt(d.info.uptime)+" · atmintis "+d.info.mem+" MB · talpykla "+d.info.cache+" · Node "+d.info.node+" · atlikėjų iš songs.json: "+d.info.artists;
  if(document.activeElement!==$("bn"))$("bn").value=d.cfg.banner||"";if(document.activeElement!==$("mu"))$("mu").value=String(d.cfg.mult);
+ if(d.stats7){var cols=[["u","Lankytojai"],["visits","Atidarymai"],["rounds","Klipai"],["cover","Viršeliai"],["year","Metai"],["hl","Daugiau/Mažiau"],["daily","Dienos daina"],["scores","Taškai pateikti"],["rooms","Kambariai"]];
+  $("s7").innerHTML="<tr><th>Diena</th>"+cols.map(function(c){return "<th>"+c[1]+"</th>"}).join("")+"</tr>"+d.stats7.map(function(r,i){return "<tr><td>"+(i===0?"<b>Šiandien</b>":r.d.slice(5))+"</td>"+cols.map(function(c){return "<td>"+(r[c[0]]||0)+"</td>"}).join("")+"</tr>"}).join("")}
  if(d.diag){$("dgo").hidden=false;$("dgo").textContent=JSON.stringify(d.diag,null,1)}
  draw();
  $("rm").innerHTML=d.rooms.length?d.rooms.map(function(r){return '<div class="r"><span class="n">'+esc(r.code)+' · '+r.players+' žaid. · '+esc(r.phase)+'</span><button data-c="'+esc(r.code)+'">Uždaryti</button></div>'}).join(""):"<p class=hint>Nėra</p>";
@@ -107,5 +116,8 @@ $("o").onchange=function(e){var s=e.target;if(s.tagName!=="SELECT"||!s.value)ret
  else if(a==="ren"){var t=prompt("Naujas vardas (jei toks jau yra, taškai sudedami):",n);if(t)run({rename:{from:n,to:t}})}
  else if(a==="free"){run({free:n})}
  else if(a==="del"){if(confirm("Ištrinti "+n+"?"))run({del:n})}
+ else if(a==="color"){var cc=prompt("Spalva: įrašyk kodą (pvz. #ff66aa) arba žodį: auksine, sidabrine, bronzine, raudona, oranzine, geltona, zalia, melyna, violetine, roze, balta.\nTuščia = nuimti spalvą:","");if(cc!==null){cc=cc.trim().toLowerCase();var hx=COLS[cc]||cc;if(!hx||/^#[0-9a-f]{6}$/.test(hx))run({color:{n:n,c:hx}});else alert("Netinkama spalva")}}
+ else if(a==="pin"){var isP=((last.cfg||{}).pins||[]).indexOf(n)>-1;run({pin:{n:n,on:!isP}})}
+ else if(a==="hide"){var isH=((last.cfg||{}).hidden||[]).indexOf(n)>-1;run({hide:{n:n,on:!isH}})}
  else if(a==="banp"){if(confirm("Ištrinti ir uždrausti vardą "+n+"?"))run({banplayer:n})}};
 </script></body></html>

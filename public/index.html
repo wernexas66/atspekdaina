@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v18">
+<meta name="app-version" content="v19">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -180,7 +180,15 @@ body{align-items:flex-start;gap:24px}
 .lb ol{list-style:none;margin:0;padding:0;counter-reset:r}
 .lb li{display:flex;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);counter-increment:r;font-size:.92rem}
 .lb li::before{content:counter(r) ".";width:1.8em;color:var(--mute)}.lb li span{flex:1;overflow:hidden;text-overflow:ellipsis}
-.lb li.me{color:var(--amber);font-weight:700}.lb li.empty::before{content:""}
+.lb li.me{color:var(--amber);font-weight:700}
+.lb li.g1 span,.lb li.g1 b{background:linear-gradient(180deg,#fff2c4,#f2b441 60%,#c98a1c);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.lb li.g2 span,.lb li.g2 b{color:#d7e1e8;font-weight:700}.lb li.g3 span,.lb li.g3 b{color:#e0a070;font-weight:700}
+.lb li.col span,.lb li.col b{background:none;-webkit-text-fill-color:initial;color:var(--c)}
+.lb li.pin{counter-increment:none;font-weight:800}.lb li.pin::before{content:""}
+.lb li.pin span{color:#ffe3a6}.lb li.pin b{color:#ffd98f;text-shadow:0 0 8px rgba(242,180,65,.95),0 0 20px rgba(242,180,65,.55);animation:pinglow 2.2s ease-in-out infinite}
+.lb li.pin.col span,.lb li.pin.col b{color:var(--c)}
+@keyframes pinglow{0%,100%{text-shadow:0 0 5px rgba(242,180,65,.6),0 0 12px rgba(242,180,65,.3)}50%{text-shadow:0 0 10px rgba(242,180,65,1),0 0 26px rgba(242,180,65,.7)}}
+@media(prefers-reduced-motion:reduce){.lb li.pin b{animation:none}}.lb li.empty::before{content:""}
 .lbhint{color:var(--mute);font-size:.78rem;margin:10px 0 0}
 .seo{color:var(--mute);font-size:.78rem;text-align:center;margin-top:10px}
 .badge{width:calc(50% - 4px);font-size:.95rem;padding:8px;border:1px solid var(--line);border-radius:10px;text-align:left}.badge small{font-size:.72rem}
@@ -318,7 +326,7 @@ h1{background:linear-gradient(180deg,#fff7e0,#f2b441);-webkit-background-clip:te
     <div class="err" id="err" hidden></div>
   </section>
   <div id="reveal" hidden></div>
-  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v18</span></footer>
+  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v19</span></footer>
   <p class="seo">Atspėk dainą yra nemokamas lietuvių muzikos žaidimas. Klausykis trumpo dainos klipo, atspėk pavadinimą, žaisk dienos dainą, viršelių režimą arba su draugais.</p>
 </main>
 <aside class="lb" id="lb"><h3>Lyderiai</h3><div class="lbtabs"><button id="lbDay" class="on">Šiandien</button><button id="lbAll">Viso</button></div><ol id="lbList"></ol><input type="text" id="lbNick" maxlength="16" placeholder="Slapyvardis (spausk, kad pakeistum)" autocomplete="off" readonly><button class="lbbtn" id="lbNickBtn">Keisti slapyvardį</button><p class="lbhint" id="lbHint"></p></aside>
@@ -540,7 +548,7 @@ $("themeBtn").onclick=()=>{const t=document.documentElement.dataset.theme==="lig
 /* ----- lyderiai ----- */
 let lbW="day";
 async function loadLb(){$("nickLink").textContent="Slapyvardis: "+(prof.nick||"nenustatytas (spausk)");try{const l=await(await fetch("/api/leaderboard?w="+lbW)).json();
-  $("lbList").innerHTML=l.length?l.map(r=>`<li class="${r.n===prof.nick?"me":""}"><span>${esc(r.n)}</span><b>${r.p}</b></li>`).join(""):'<li class="empty">Dar nėra rezultatų</li>';
+  {let j=0;$("lbList").innerHTML=l.length?l.map(r=>{const rk=r.v?"pin":(["g1","g2","g3"][j++]||"");const c=r.c&&/^#[0-9a-f]{6}$/i.test(r.c);return `<li class="${[r.n===prof.nick?"me":"",rk,c?"col":""].join(" ").trim()}"${c?` style="--c:${r.c}"`:""}><span>${esc(r.n)}</span><b>${r.p}</b></li>`}).join(""):'<li class="empty">Dar nėra rezultatų</li>';}
   $("lbHint").textContent=prof.nick?"":"Įrašyk slapyvardį, kad patektum į lentelę.";}catch(e){$("lbHint").textContent="Lentelė šiuo metu nepasiekiama."}}
 function submitScore(p){if(!prof.nick||!p)return;fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({n:prof.nick,p,t:prof.tok})}).then(loadLb).catch(()=>{})}
 $("lbDay").onclick=()=>{lbW="day";$("lbDay").classList.add("on");$("lbAll").classList.remove("on");loadLb()};

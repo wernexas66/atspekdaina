@@ -92,6 +92,14 @@ async function search(q,names,album){
 // ---- lyderių lentelė (nuolatinė, jei nustatytas Upstash Redis; kitaip tik atmintyje) ----
 const LF=process.env.HL_SOURCE==="lastfm"?(process.env.LASTFM_API_KEY||""):"",LM=process.env.LASTFM_METRIC==="listeners"?"listeners":"playcount";
 const day=()=>new Date().toLocaleDateString("sv",{timeZone:"Europe/Vilnius"});
+// paprasta statistika: skaitliukai pagal dieną (Upstash, jei yra, kitaip atmintis)
+const stm={},uvm={};
+function bump(k){try{const d=day();(stm[d]=stm[d]||{})[k]=(stm[d][k]||0)+1;if(UP)rc(["HINCRBY","st:"+d,k,"1"]).then(()=>rc(["EXPIRE","st:"+d,"3888000"])).catch(()=>{})}catch(e){}}
+function uv(req){try{const d=day(),ip=String(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"").split(",")[0].trim(),h=require("crypto").createHash("sha1").update(ip+d).digest("hex").slice(0,16);(uvm[d]=uvm[d]||new Set()).add(h);if(UP)rc(["PFADD","uv:"+d,h]).then(()=>rc(["EXPIRE","uv:"+d,"3888000"])).catch(()=>{})}catch(e){}}
+async function statsOf(n){const out=[];for(let i=0;i<n;i++){const d=new Date(Date.now()-i*864e5).toLocaleDateString("sv",{timeZone:"Europe/Vilnius"});let o={},u=0;
+  if(UP){try{const r=await rc(["HGETALL","st:"+d])||[];for(let j=0;j<r.length;j+=2)o[r[j]]=+r[j+1];u=+(await rc(["PFCOUNT","uv:"+d]))||0}catch(e){}}
+  else{o=stm[d]||{};u=uvm[d]?uvm[d].size:0}
+  out.push({d,u,...o})}return out}
 const UP=process.env.UPSTASH_REDIS_REST_URL,UT=process.env.UPSTASH_REDIS_REST_TOKEN,mem={},hits=new Map();
 const rc=async a=>(await(await fetch(UP,{method:"POST",headers:{Authorization:"Bearer "+UT},body:JSON.stringify(a)})).json()).result;
 async function lbAdd(n,p){p=p*(cfg.mult||1);for(const k of["lb:all","lb:"+day()]){if(UP){await rc(["ZINCRBY",k,p,n]);if(k!=="lb:all")await rc(["EXPIRE",k,172800])}else{mem[k]=mem[k]||{};mem[k][n]=(mem[k][n]||0)+p}}}
@@ -103,9 +111,9 @@ async function lbDel(n){for(const k of["lb:all","lb:"+day()]){if(UP)await rc(["Z
 const BAD=(process.env.BANNED_WORDS||"").split(",").map(x=>x.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")).filter(Boolean);
 const isBad=n=>{const t=n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");return BAD.concat(banned.map(normW)).filter(Boolean).some(w=>t.includes(w))};
 
-const own={};let banned=[];let cfg={mult:1,banner:""};
-async function saveCfg(){if(UP)await rc(["HSET","cfg","mult",String(cfg.mult),"banner",cfg.banner||" "])}
-async function loadCfg(){if(UP){try{const r=await rc(["HGETALL","cfg"])||[];for(let i=0;i<r.length;i+=2){if(r[i]==="mult")cfg.mult=+r[i+1]||1;if(r[i]==="banner")cfg.banner=String(r[i+1]).trim()}}catch(e){}}}
+const own={};let banned=[];let cfg={mult:1,banner:"",colors:{},pins:[],hidden:[]};
+async function saveCfg(){if(UP)await rc(["HSET","cfg","mult",String(cfg.mult),"banner",cfg.banner||" ","colors",JSON.stringify(cfg.colors),"pins",JSON.stringify(cfg.pins),"hidden",JSON.stringify(cfg.hidden)])}
+async function loadCfg(){if(UP){try{const r=await rc(["HGETALL","cfg"])||[];for(let i=0;i<r.length;i+=2){if(r[i]==="mult")cfg.mult=+r[i+1]||1;if(r[i]==="banner")cfg.banner=String(r[i+1]).trim();if(["colors","pins","hidden"].includes(r[i])){try{const v=JSON.parse(r[i+1]);if(v&&typeof v==="object")cfg[r[i]]=v}catch(e){}}}}catch(e){}}}
 async function ownGet(n){return UP?await rc(["HGET","owners",n]):own[n]}
 async function ownSet(n,t){if(UP)await rc(["HSET","owners",n,t]);else own[n]=t}
 async function ownDel(n){if(UP)await rc(["HDEL","owners",n]);else delete own[n]}
@@ -138,7 +146,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v18";
+const VER="v19";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----
@@ -179,8 +187,11 @@ const server=http.createServer(async(req,res)=>{
     if(u.pathname==="/api/stats"){const o={};for(const n of ARTISTS)o[n]=(await tracksOf(n)).length;return send(res,200,o)}
     if(u.pathname==="/robots.txt"){res.writeHead(200,{"Content-Type":"text/plain"});return res.end("User-agent: *\nAllow: /\nSitemap: "+originOf(req)+"/sitemap.xml\n")}
     if(u.pathname==="/sitemap.xml"){res.writeHead(200,{"Content-Type":"application/xml"});return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+originOf(req)+'/</loc></url></urlset>')}
-    if(u.pathname==="/api/leaderboard")return send(res,200,await lbTop(q.get("w")==="all"?"lb:all":"lb:"+day()));
-    if(u.pathname==="/api/score"&&req.method==="POST"){
+    if(u.pathname==="/api/leaderboard"){const key=q.get("w")==="all"?"lb:all":"lb:"+day();let l=await lbTop(key);
+      const deco=x=>{const o={n:x.n,p:x.p};if(cfg.colors[x.n])o.c=cfg.colors[x.n];if(cfg.pins.includes(x.n))o.v=1;return o};
+      const pin=[];for(const n of cfg.pins){const f=l.find(x=>x.n===n);pin.push(deco(f||{n,p:await lbScore(key,n)}))} // prisegtas profilis rodomas pirmas visada
+      return send(res,200,[...pin,...l.filter(x=>!cfg.hidden.includes(x.n)&&!cfg.pins.includes(x.n)).map(deco)])}
+    if(u.pathname==="/api/score"&&req.method==="POST"){bump("scores");
       const ip=(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"").split(",")[0],t=Date.now(),h=(hits.get(ip)||[]).filter(x=>t-x<6e4);
       if(h.length>=40)return send(res,429,{error:"Per daug"});h.push(t);hits.set(ip,h);
       const j=await readJ(req),n=String(j.n||"").replace(/[<>&"]/g,"").trim().slice(0,16),p=Math.round(+j.p);
@@ -228,18 +239,21 @@ const server=http.createServer(async(req,res)=>{
       if(j.banner!=null){cfg.banner=String(j.banner).slice(0,160).trim();await saveCfg()}
       if(j.closeRoom)rooms.delete(String(j.closeRoom).toUpperCase());
       if(j.closeAll)rooms.clear();
+      if(j.color&&j.color.n){const n=String(j.color.n),c=String(j.color.c||"").trim();if(!c)delete cfg.colors[n];else if(/^#[0-9a-f]{6}$/i.test(c))cfg.colors[n]=c.toLowerCase();await saveCfg()}
+      if(j.pin&&j.pin.n){const n=String(j.pin.n);cfg.pins=cfg.pins.filter(x=>x!==n);if(j.pin.on)cfg.pins.push(n);cfg.pins=cfg.pins.slice(0,10);await saveCfg()}
+      if(j.hide&&j.hide.n){const n=String(j.hide.n);cfg.hidden=cfg.hidden.filter(x=>x!==n);if(j.hide.on)cfg.hidden.push(n);cfg.hidden=cfg.hidden.slice(0,100);await saveCfg()}
       let note;
       if(j.clearCache){cache.clear();pmemo.clear();HTMLS.clear();note="Dainų talpykla išvalyta, kitas užkrovimas bus iš naujo"}
       if(j.refreshArtist){const n=String(j.refreshArtist).slice(0,60);cache.delete("t:"+norm(n));cache.delete("a:"+norm(n));pmemo.clear();note="Atlikėjas „"+n+"“ bus perkrautas iš Deezer"}
       if(j.gift){const g=Math.max(-1000,Math.min(1000,Math.round(+j.gift)||0));if(g){const top=await lbTop("lb:all",1000);for(const x of top)await lbPut("lb:all",x.n,Math.max(0,x.p+g));note="Visiems "+top.length+" žaidėjams "+(g>0?"pridėta ":"atimta ")+Math.abs(g)+" tšk."}}
       const all=await lbTop("lb:all",1000);
-      return send(res,200,{note,info:{ver:VER,uptime:Math.round(process.uptime()),cache:cache.size,node:process.version,mem:Math.round(process.memoryUsage().rss/1048576),artists:Object.keys(SNAP).length},diag,all:all.slice(0,200),day:await lbTop(dk,200),banned,cfg,saugykla:UP?"Upstash (nuolatinė)":"atmintis (išsivalo)",
+      return send(res,200,{note,stats7:await statsOf(7),info:{ver:VER,uptime:Math.round(process.uptime()),cache:cache.size,node:process.version,mem:Math.round(process.memoryUsage().rss/1048576),artists:Object.keys(SNAP).length},diag,all:all.slice(0,200),day:await lbTop(dk,200),banned,cfg,saugykla:UP?"Upstash (nuolatinė)":"atmintis (išsivalo)",
         stats:{zaidejai:all.length,taskai:all.reduce((a,x)=>a+x.p,0)},rooms:[...rooms.values()].map(r=>({code:r.code,players:Object.keys(r.players).length,phase:r.phase}))});
     }
     if(u.pathname==="/api/mp"&&req.method==="POST"){
       const j=await readJ(req),a=j.a,nm=s=>String(s||"").trim().slice(0,16)||"Žaidėjas";
       for(const[k,x]of rooms)if(Date.now()-x.made>72e5)rooms.delete(k);
-      if(a==="create"){
+      if(a==="create"){bump("rooms");
         const nn=(j.names||[]).slice(0,30),p=await pool(nn.length?nn:ARTISTS),ids=p.map(x=>x.id).sort(()=>Math.random()-.5).slice(0,Math.min(20,+j.rounds||10));
         if(!ids.length)return send(res,200,{err:"Nepavyko rasti dainų"});
         const code=uid().slice(0,4).toUpperCase(),pid=uid();
@@ -282,6 +296,8 @@ const server=http.createServer(async(req,res)=>{
       if(UP){const r=await rc(["ZSCORE","lb:all",n]);sc=r==null?0:+r}else sc=(mem["lb:all"]||{})[n]||0;return send(res,200,{p:sc})}
     if(u.pathname==="/api/banner")return send(res,200,{banner:cfg.banner,mult:cfg.mult});
     if(u.pathname==="/api/pool"){const p=await pool(names);return send(res,200,{t:p.map(x=>x.id),a:[...new Set(p.filter(x=>x.albumId).map(x=>x.albumId))]})}
+    if(u.pathname==="/api/round")bump(q.get("daily")==="1"?"daily":q.get("mode")==="cover"?"cover":q.get("year")==="1"?"year":"rounds");
+    if(u.pathname==="/api/hl")bump("hl");
     if(u.pathname==="/api/round")return send(res,200,await round(names,q.get("daily")==="1",q.get("mode")==="cover",q.get("id"),q.get("album"),q.get("year")==="1",q.get("opts")==="1",new Set((q.get("ex")||"").split(",").filter(Boolean).slice(-80))));
     if(u.pathname==="/api/search")return send(res,200,await search(q.get("q")||"",q.get("daily")==="1"?ARTISTS:names,q.get("album")==="1"));
     const ST={"/og.png":"image/png","/favicon.png":"image/png","/favicon.ico":"image/x-icon","/apple-touch-icon.png":"image/png"};
@@ -289,6 +305,7 @@ const server=http.createServer(async(req,res)=>{
     // puslapio adresas įrašomas į nuorodų peržiūros (og:) žymas pagal tai, kuriuo adresu atidaryta svetainė
     let host=req.headers["x-forwarded-host"]||req.headers.host||"";if(!/^[a-z0-9.-]+(:\d+)?$/i.test(host))host="atspekdaina.eu";
     const origin=(/^(localhost|127\.)/.test(host)?"http://":"https://")+host;
+    bump("visits");uv(req);
     let H=HTMLS.get(origin);
     if(!H){try{const raw=Buffer.from(fs.readFileSync(ap("index.html"),"utf8").split("__ORIGIN__").join(origin));H={raw,gz:require("zlib").gzipSync(raw)};if(HTMLS.size>20)HTMLS.clear();HTMLS.set(origin,H)}catch(e){return send(res,404,{error:"Nerasta"})}}
     const gz=/gzip/.test(req.headers["accept-encoding"]||"");
