@@ -18,7 +18,7 @@ const findArtist=n=>cached("a:"+norm(n),async()=>{
   const l=((await dz("/search/artist?limit=5&q="+encodeURIComponent(n),true)).data)||[];
   const ex=l.filter(a=>norm(a.name)===norm(n));
   const a=(ex.length?ex:l).sort((x,y)=>(y.nb_fan||0)-(x.nb_fan||0))[0];
-  return a?{id:a.id,name:a.name}:null;
+  return a?{id:a.id,name:a.name,pic:a.picture_small||a.picture||""}:null;
 },864e5);
 // Dainos tik iš pasirinkto atlikėjo: greitas sąrašas iškart, pilnas (visi albumai) kraunamas fone
 async function build(a,deep){
@@ -35,7 +35,7 @@ async function build(a,deep){
   const seen=new Set(),out=[];
   [...ab,...(top.data||[]),...(se.data||[]),...(se2.data||[])].forEach(x=>{
     if(!x.artist||x.artist.id!==a.id)return;
-    const title=x.title_short||x.title,k=norm(title);if(seen.has(k))return;seen.add(k);
+    const title=x.title_short||x.title,k=norm(String(title).replace(/\(.*?\)|\[.*?\]|\s-\s.*$/g,"").trim()||title);if(seen.has(k))return;seen.add(k); // ta pati daina su (Remix)/(Live) laikoma viena
     out.push({id:x.id,title,artist:a.name,cover:x.album&&(x.album.cover_medium||x.album.cover),coverBig:x.album&&(x.album.cover_big||x.album.cover_xl),album:x.album&&x.album.title,albumId:x.album&&x.album.id});
   });
   return out;
@@ -47,7 +47,7 @@ function crawl(a,name){
 }
 const liveTracks=name=>cached("t:"+norm(name),async()=>{
   const a=await findArtist(name);if(!a)return[];
-  const out=await build(a,false);crawl(a,name);return out;
+  const out=await build(a,false);crawl(a,name);if(out.length<15)setTimeout(()=>cache.delete("t:"+norm(name)),30000);return out; // maža paieška nebūna ilgai išsaugota, kad greitai pabandytų vėl
 },36e5);
 const deepTracks=async name=>{const a=await findArtist(name);return a?build(a,true):[]};
 // songs.json: iš anksto surinktos dainos (paleisk "node server.js --build" savo kompiuteryje) – svetainė startuoja iškart
@@ -59,7 +59,7 @@ const pool=async names=>{const k=names.join("|"),c=pmemo.get(k);if(c&&Date.now()
 function seeded(str){let s=0;for(const c of str)s=(s*31+c.charCodeAt(0))>>>0;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
 const mkOpts=(p,ans,names)=>{const pl=[...new Set([...p.map(x=>x.artist),...names])].filter(n=>norm(n)!==norm(ans));const o=[];
   while(o.length<3&&pl.length)o.push(pl.splice(Math.random()*pl.length|0,1)[0]);o.push(ans);return o.sort(()=>Math.random()-.5)};
-async function round(names,daily,cover,id,album,yr,opts){
+async function round(names,daily,cover,id,album,yr,opts,ex){
   if(opts&&new Set(names).size<4)throw new Error("Reikia bent 4 atlikėjų");
   let p=await pool(daily?ARTISTS:names);
   if(cover){p=p.filter(t=>t.albumId&&t.album&&t.cover);if(!p.length)throw new Error("Nepavyko rasti albumų");
@@ -67,6 +67,7 @@ async function round(names,daily,cover,id,album,yr,opts){
   if(!p.length)throw new Error("Nepavyko rasti dainų");
   const day=new Date().toLocaleDateString("sv",{timeZone:"Europe/Vilnius"});
   const rnd=daily?seeded(day):Math.random;
+  const P0=p;if(ex&&ex.size&&!id){const q=p.filter(x=>!ex.has(String(x.id)));if(q.length)p=q}
   let i=id?Math.max(0,p.findIndex(x=>String(x.id)===id)):Math.floor(rnd()*p.length);
   for(let k=0;k<10;k++,i=(i+1)%p.length){
     const f=await dz("/track/"+p[i].id,true); // šviežia peržiūros nuoroda (jos greitai nebegalioja)
@@ -131,7 +132,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v12";
+const VER="v15";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----
@@ -167,6 +168,7 @@ const server=http.createServer(async(req,res)=>{
   try{
     if(u.pathname==="/api/artists")return send(res,200,ARTISTS);
     if(u.pathname==="/api/artist"){const a=await findArtist(q.get("name")||"");return a?send(res,200,a):send(res,404,{error:"Atlikėjas nerastas"})}
+    if(u.pathname==="/api/pics"){const ns=(q.get("a")||"").split("|").filter(Boolean).slice(0,40),o={};await Promise.all(ns.map(async n=>{try{const a=await findArtist(n);if(a&&a.pic)o[n]=a.pic}catch(e){}}));return send(res,200,o)}
     if(u.pathname==="/api/artistsearch"){const l=((await dz("/search/artist?limit=6&q="+encodeURIComponent(q.get("q")||""),true)).data)||[];return send(res,200,l.map(a=>({id:a.id,name:a.name,picture:a.picture_small})))}
     if(u.pathname==="/api/stats"){const o={};for(const n of ARTISTS)o[n]=(await tracksOf(n)).length;return send(res,200,o)}
     if(u.pathname==="/robots.txt"){res.writeHead(200,{"Content-Type":"text/plain"});return res.end("User-agent: *\nAllow: /\nSitemap: "+originOf(req)+"/sitemap.xml\n")}
@@ -259,7 +261,7 @@ const server=http.createServer(async(req,res)=>{
       if(UP){const r=await rc(["ZSCORE","lb:all",n]);sc=r==null?0:+r}else sc=(mem["lb:all"]||{})[n]||0;return send(res,200,{p:sc})}
     if(u.pathname==="/api/banner")return send(res,200,{banner:cfg.banner,mult:cfg.mult});
     if(u.pathname==="/api/pool"){const p=await pool(names);return send(res,200,{t:p.map(x=>x.id),a:[...new Set(p.filter(x=>x.albumId).map(x=>x.albumId))]})}
-    if(u.pathname==="/api/round")return send(res,200,await round(names,q.get("daily")==="1",q.get("mode")==="cover",q.get("id"),q.get("album"),q.get("year")==="1",q.get("opts")==="1"));
+    if(u.pathname==="/api/round")return send(res,200,await round(names,q.get("daily")==="1",q.get("mode")==="cover",q.get("id"),q.get("album"),q.get("year")==="1",q.get("opts")==="1",new Set((q.get("ex")||"").split(",").filter(Boolean).slice(-80))));
     if(u.pathname==="/api/search")return send(res,200,await search(q.get("q")||"",q.get("daily")==="1"?ARTISTS:names,q.get("album")==="1"));
     const ST={"/og.png":"image/png","/favicon.png":"image/png","/favicon.ico":"image/x-icon","/apple-touch-icon.png":"image/png"};
     if(ST[u.pathname]){try{const d=fs.readFileSync(ap(u.pathname.slice(1)));res.writeHead(200,{"Content-Type":ST[u.pathname],"Cache-Control":"public, max-age=86400"});return res.end(d)}catch(e){return send(res,404,{error:"Nerasta"})}}

@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v12">
+<meta name="app-version" content="v15">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -239,6 +239,23 @@ body{align-items:flex-start;gap:24px}
 @media (max-width:520px){.stamp{font-size:1.4rem;padding:4px 12px}}
 .mpmsg{font-size:1.5rem;font-weight:800;margin:6px 0;min-height:1.6em}
 .banner{background:var(--amber);color:#1b1405;padding:10px 14px;border-radius:12px;margin-bottom:12px;font-weight:700;text-align:center}
+.lastw{margin-top:6px;color:#ff5a5a;font-weight:800;letter-spacing:.3px}
+/* naujas dizainas */
+body{background:radial-gradient(900px 520px at 85% -10%,#2a5d7e 0,transparent 60%),radial-gradient(700px 500px at -5% 105%,#4a3414 0,transparent 55%),#091722}
+h1{background:linear-gradient(180deg,#fff7e0,#f2b441);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-1.5px}
+.chip[aria-pressed=true]{background:rgba(242,180,65,.14);border-color:rgba(242,180,65,.7);color:#ffe3a6;font-weight:500}
+.chip{font-size:.82rem;display:inline-flex;align-items:center;gap:7px;padding-left:4px}
+.av{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-size:.8rem;font-weight:700;color:#ffe3a6;background:linear-gradient(135deg,#2a5d7e,#143247);border:1px solid rgba(242,180,65,.35)}
+.stage{background:linear-gradient(160deg,rgba(24,58,82,.75),rgba(12,32,47,.85));backdrop-filter:blur(10px);border:1px solid rgba(120,190,230,.22);border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+#play{background:linear-gradient(145deg,#ffd27a,#f2a630);box-shadow:0 6px 16px rgba(242,166,48,.22)}
+.track .fill{background:linear-gradient(90deg,#f2b441,#ffe2a0,#f2b441);background-size:200% 100%}
+.track{transition:box-shadow .3s}
+.track.pl{animation:glowp 1.4s ease-in-out infinite}
+.track.pl .fill{animation:sheen 1s linear infinite}
+@keyframes glowp{0%,100%{box-shadow:0 0 6px rgba(242,180,65,.18)}50%{box-shadow:0 0 20px rgba(242,180,65,.5)}}
+@keyframes sheen{from{background-position:200% 0}to{background-position:0 0}}
+.lastw{display:inline-block;background:rgba(255,90,90,.12);border:1px solid rgba(255,90,90,.5);padding:4px 12px;border-radius:99px}
+@media(prefers-reduced-motion:reduce){.track.pl,.track.pl .fill{animation:none}}
 </style>
 </head>
 <body>
@@ -301,7 +318,7 @@ body{align-items:flex-start;gap:24px}
     <div class="err" id="err" hidden></div>
   </section>
   <div id="reveal" hidden></div>
-  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v12</span></footer>
+  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v15</span></footer>
   <p class="seo">Atspėk dainą yra nemokamas lietuvių muzikos žaidimas. Klausykis trumpo dainos klipo, atspėk pavadinimą, žaisk dienos dainą, viršelių režimą arba su draugais.</p>
 </main>
 <aside class="lb" id="lb"><h3>Lyderiai</h3><div class="lbtabs"><button id="lbDay" class="on">Šiandien</button><button id="lbAll">Viso</button></div><ol id="lbList"></ol><input type="text" id="lbNick" maxlength="16" placeholder="Slapyvardis (spausk, kad pakeistum)" autocomplete="off" readonly><button class="lbbtn" id="lbNickBtn">Keisti slapyvardį</button><p class="lbhint" id="lbHint"></p></aside>
@@ -319,17 +336,20 @@ let all=ld("all",null),on=new Set(ld("on",[])),vol=ld("vol",0.8),score=ld("score
 let mode="clip",pre=null,spd=null,flt,daily=false,playing=false,cur=null,stage=0,done=false,audio=new Audio(),start=0,timer=null,tok=0,tries=[],st;
 
 /* ----- atlikėjai ----- */
-function chips(){
-  $("chips").innerHTML=all.map(n=>`<button class="chip" aria-pressed="${on.has(n)&&!daily}" data-n="${esc(n)}">${esc(n)}<span class="x" data-x="1" title="Pašalinti">✕</span></button>`).join("");
+const pics=ld("pics",{});let picBusy=false;
+const av=n=>pics[n]?`<img class="av" src="${esc(pics[n])}" alt="${esc(n[0]||"?")}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av',textContent:this.alt}))">`:`<span class="av">${esc(n[0]||"?")}</span>`;
+async function loadPics(){const need=all.filter(n=>!(n in pics));if(!need.length||picBusy)return;picBusy=true;
+  try{const r=await fetch("/api/pics?a="+encodeURIComponent(need.join("|")));if(r.ok){const j=await r.json();need.forEach(n=>{pics[n]=j[n]||""});sv("pics",pics);chips(true)}}catch(e){}picBusy=false}
+function chips(noLoad){
+  $("chips").innerHTML=all.map(n=>`<button class="chip" aria-pressed="${on.has(n)&&!daily}" data-n="${esc(n)}">${av(n)}${esc(n)}</button>`).join("");if(!noLoad)loadPics();
   $("dailyBtn").setAttribute("aria-pressed",daily);
 }
 $("chips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;
-  if(e.target.dataset&&e.target.dataset.x){const n=c.dataset.n;all=all.filter(a=>a!==n);on.delete(n);if(!on.size&&all.length)on.add(all[0]);sv("all",all);sv("on",[...on]);chips();newRound();return;}
-  daily=false;const n=c.dataset.n;
-  if(on.has(n)){if(on.size>1)on.delete(n)}else on.add(n);sv("on",[...on]);daily=false;chips();newRound();};
+  daily=false;const n=c.dataset.n; // paspaudus atlikėją jis pašalinamas iš sąrašo
+  all=all.filter(a=>a!==n);on.delete(n);if(!on.size&&all.length)on.add(all[0]);sv("all",all);sv("on",[...on]);chips();newRound();};
 $("clearAll").onclick=()=>{if(!all.length||!confirm("Pašalinti visus atlikėjus?"))return;all=[];on=new Set();daily=false;sv("all",all);sv("on",[]);chips();newRound();};
 $("resetAll").onclick=async()=>{try{all=await(await fetch("/api/artists")).json()}catch(e){return}on=new Set(all);daily=false;sv("all",all);sv("on",[...on]);chips();newRound();};
-$("hint").onclick=()=>{if(!cur||done||hints>=3)return;hints++;const l=[];for(let i=1;i<=hints;i++)l.push(hintText(i));
+$("hint").onclick=()=>{if(!cur||done||hints>=3||rawPot()<=1)return;hints++;const l=[];for(let i=1;i<=hints;i++)l.push(hintText(i));
   $("hintbox").hidden=false;$("hintbox").innerHTML=l.map(x=>`<div>${esc(x)}</div>`).join("");draw();};
 $("dailyBtn").onclick=()=>{daily=!daily;if(daily)setMode("clip");chips();newRound();};
 async function addArtist(name){
@@ -372,15 +392,15 @@ function draw(){
   $("pips").innerHTML=BLUR.map((_,i)=>`<i class="${i<=stage?"on":""}"></i>`).join("")+`<span>Paryškinta ${stage}×</span>`;
   if(mode==="cover"){const b=done?0:BLUR[stage],c=$("cov");c.style.filter=`blur(${b}px)`;c.style.transform=b?"scale(1.15)":"none";}
   $("tries").innerHTML=tries.map(t=>`<div class="try">${esc(t.title)}${t.artist?" – "+esc(t.artist):""}</div>`).join("");
-  $("pot").textContent=mode==="speed"||done||!cur?"":`Už atsakymą dabar: ${pot()} tšk.${leftTxt()}`;
-  $("hint").hidden=mode==="speed"||mode==="artist";$("hint").disabled=!cur||done||hints>=3;$("hint").textContent=hints>=3?"Užuominų nebėra":"Užuomina (−1)";
+  {const g=Math.max(1,rawPot());$("pot").innerHTML=mode==="speed"||done||!cur?"":`Už atsakymą dabar: ${pot()} tšk. · Liko spėjimų: ${g}${leftTxt()}`+(g===1?`<div class="lastw">Paskutinis spėjimas!</div>`:"");}
+  $("hint").hidden=mode==="speed"||mode==="artist";$("hint").disabled=!cur||done||hints>=3||rawPot()<=1;$("hint").textContent=hints>=3?"Užuominų nebėra":rawPot()<=1?"Užuomina nebegalima":"Užuomina (−1)";
 }
 function setFill(w,t){const f=$("fill");f.style.transition="none";f.style.transform="scaleX(0)";void f.offsetWidth;if(t){f.style.transition=`transform ${t}s linear`;f.style.transform=`scaleX(${w/100})`}}
 
 /* ----- raundas ----- */
 const rkey=()=>mode+"|"+[...on].join("|")+"|"+daily;
 async function fetchRound(warm,id){
-  const r=await fetch("/api/round?a="+encodeURIComponent([...on].join("|"))+(daily?"&daily=1":"")+(id?"&id="+id:"")+(mode==="artist"?"&opts=1":""));
+  const r=await fetch("/api/round?a="+encodeURIComponent([...on].join("|"))+(daily?"&daily=1":"")+(id?"&id="+id:"")+(mode==="artist"?"&opts=1":"")+(!id&&spd&&spd.seen&&spd.seen.length?"&ex="+spd.seen.slice(-60).join(","):""));
   if(!r.ok)throw 0;const t=await r.json();
   let w=null;if(warm){w=new Audio();w.preload="auto";w.src=t.preview;} // pašildo kitą dainą iš anksto
   return{t,w,start:Math.min(t.start||0,14)};
@@ -409,7 +429,7 @@ async function newRound(){
     }else{
       let R=null;if(pre&&pre.k===rkey())R=await pre.p;pre=null;
       if(!R){const id=await nextId("t");if(id===false){showComplete();return;}R=await fetchRound(false,id);}if(my!==tok)return;
-      cur=R.t;start=R.start;t0=Date.now();revBuf=null;if(mode==="artist")renderOpts();audio.oncanplay=null;audio.pause();audio.src=R.t.preview;audio.volume=vol;audio.load();
+      cur=R.t;if(spd&&spd.seen)spd.seen.push(cur.id);start=R.start;t0=Date.now();revBuf=null;if(mode==="artist")renderOpts();audio.oncanplay=null;audio.pause();audio.src=R.t.preview;audio.volume=vol;audio.load();
       $("skip").disabled=$("q").disabled=false;draw();(mode==="reverse"?revLoad:prep)(()=>{if(my!==tok)return;$("play").disabled=false;$("play").innerHTML=PLAY;if(mode==="speed")playClip(STAGES[0]);});
       if(!daily){const k=rkey(),cid=cur.id;setTimeout(()=>{if(my!==tok)return;nextId("t",cid).then(id=>{if(my===tok&&id!==false&&k===rkey())pre={k,p:fetchRound(true,id).catch(()=>null)}}).catch(()=>{});},mode==="speed"?0:1500);}
           }
@@ -427,7 +447,7 @@ function speedIntro(){
 }
 function speedStart(){
   audio.src=SILENT;{const pr=audio.play();audio.pause();if(pr&&pr.catch)pr.catch(()=>{});} // atrakina garsą telefone
-  spd={running:true,end:Date.now()+60000,count:0};$("clock").hidden=false;$("reveal").hidden=true;
+  spd={running:true,end:Date.now()+60000,count:0,seen:[]};$("clock").hidden=false;$("reveal").hidden=true;
   spd.iv=setInterval(tick,200);tick();newRound();
 }
 function tick(){
@@ -451,7 +471,7 @@ function setMode(m){
   $("q").placeholder=m==="cover"?"Ieškok albumo pavadinimo…":"Ieškok dainos pavadinimo…";
 }
 $("modes").onclick=e=>{const b=e.target.closest("button");if(!b||!b.dataset.m)return;$("more").hidden=true;daily=false;setMode(b.dataset.m);chips();newRound();};
-function setPlaying(p){playing=p;const mr=document.getElementById("mpRe");if(mr)mr.textContent=p?"Sustabdyti klipą":"Pakartoti klipą";$("play").innerHTML=p?PAUSE:PLAY;const pp=$("pp");if(pp)pp.textContent=p?"Sustabdyti peržiūrą":"Groti peržiūrą";$("play").setAttribute("aria-label",p?"Sustabdyti":"Groti");
+function setPlaying(p){playing=p;const tk=document.getElementById("track");if(tk)tk.classList.toggle("pl",!!p);const mr=document.getElementById("mpRe");if(mr)mr.textContent=p?"Sustabdyti klipą":"Pakartoti klipą";$("play").innerHTML=p?PAUSE:PLAY;const pp=$("pp");if(pp)pp.textContent=p?"Sustabdyti peržiūrą":"Groti peržiūrą";$("play").setAttribute("aria-label",p?"Sustabdyti":"Groti");
   if(!p){const f=$("fill"),m=getComputedStyle(f).transform;f.style.transition="none";f.style.transform=m&&m!=="none"?m:"scaleX(0)";}}
 function stopAudio(){clearTimeout(timer);audio.pause();try{if(revSrc)revSrc.stop()}catch(e){}revSrc=null;setPlaying(false);}
 function prep(cb){
@@ -474,7 +494,7 @@ function playClip(len,fwd){
   wd=setTimeout(begin,1500);
   const pr=audio.play();if(pr&&pr.catch)pr.catch(()=>{});setPlaying(true);
 }
-function advance(){if(stage>=STAGES.length-1)return finish(false);stage++;draw();if(mode!=="cover")playClip(STAGES[stage]);}
+function advance(){if(stage>=STAGES.length-1)return finish(false);stage++;if(rawPot()<=0)return finish(false);draw();if(mode!=="cover")playClip(STAGES[stage]);}
 let t0=Date.now(),cdIv,pl=null,plk="";
 const played=ld("played",{t:{},a:{}});
 const prof=ld("prof",{nick:"",g:0,w:0,ms:0,days:[],art:{},ach:{},best:0});
@@ -486,7 +506,7 @@ async function nextId(kind,excl){
   const P=await getPool(),ids=P[kind].filter(i=>!(i in played[kind])&&i!==excl);
   return ids.length?ids[Math.random()*ids.length|0]:false;
 }
-const leftTxt=()=>{if(daily||mode==="speed"||!pl)return"";const k=mode==="cover"?"a":"t";return` · Liko: ${pl[k].filter(i=>!(i in played[k])).length}`};
+const leftTxt=()=>{if(daily||mode==="speed"||!pl)return"";const k=mode==="cover"?"a":"t";return` · Dainų liko: ${pl[k].filter(i=>!(i in played[k])).length}`};
 async function showComplete(){
   const P=await getPool(),cv=mode==="cover",k=cv?"a":"t",ids=P[k],tot=ids.length,ok=ids.filter(i=>played[k][i]===1).length;
   $("game").hidden=true;$("reveal").hidden=false;
@@ -676,7 +696,8 @@ function boom(small){
     if(e<DUR)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height)})(t0);
 }
 const today=()=>new Date().toLocaleDateString("sv",{timeZone:"Europe/Vilnius"});
-const pot=()=>Math.max(1,STAGES.length-stage-hints);
+const rawPot=()=>STAGES.length-stage-hints;
+const pot=()=>Math.max(1,rawPot());
 const mk=(w,k)=>Array.from(w).map((c,i)=>i<k?c:"_").join(" ");
 function hintText(l){
   const cv=mode==="cover",ws=((cv?cur.album:cur.title)||"").split(" ");

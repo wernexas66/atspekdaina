@@ -3,15 +3,18 @@
 <style>body{font-family:system-ui,sans-serif;max-width:680px;margin:20px auto;padding:0 12px}input,button,select{font:inherit;padding:9px;font-size:16px}h3{margin:22px 0 8px}.r{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #ccc}.r span{flex:1;overflow:hidden;text-overflow:ellipsis}.r select{max-width:170px;font-size:14px;padding:6px}.err{color:#b00}.tag{display:inline-block;background:#eee;border-radius:12px;padding:4px 10px;margin:3px}.box{background:#f4f4f4;padding:10px;border-radius:8px}</style></head>
 <body><h2>Admin</h2>
 <input id="k" type="password" placeholder="Admin raktas"> <button id="go">Rodyti</button>
+<div id="msg" class="err" style="margin-top:10px">Įrašyk ADMIN_KEY reikšmę ir paspausk „Rodyti“.</div>
+<div id="panel" hidden>
 <div id="st" class="box" hidden></div>
 <h3>Renginys ir skelbimas</h3>
 <div class="box">Taškų daugiklis lentelėje: <select id="mu"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select><br><br>
 <input id="bn" placeholder="Skelbimas puslapio viršuje" style="width:92%"><br><br><button id="sv">Išsaugoti</button></div>
 <h3>Pridėti žaidėją</h3><input id="an" placeholder="vardas"> <input id="ap" type="number" placeholder="taškai" style="width:90px"> <button id="ab">Pridėti</button>
 <p><button id="cd">Išvalyti šiandienos</button> <button id="ca">Išvalyti viską</button> <button id="ex">Eksportuoti JSON</button></p>
-<div id="o">Įrašyk ADMIN_KEY reikšmę ir paspausk „Rodyti“.</div>
+<div id="o"></div>
 <h3>Multiplayer kambariai</h3><div id="rm"></div>
 <h3>Draudžiami vardų žodžiai</h3><input id="bw" placeholder="žodis"> <button id="ba">Pridėti</button><div id="bl"></div>
+</div>
 <script>
 var $=function(i){return document.getElementById(i)},last=null;
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -19,14 +22,14 @@ function api(b){b.key=$("k").value;return fetch("/api/admin",{method:"POST",head
 var FULL='<option value="">Veiksmas...</option><option value="delta">Pridėti / atimti taškus</option><option value="set">Nustatyti taškus</option><option value="zero">Nulinti</option><option value="ren">Pervadinti / sujungti</option><option value="free">Atlaisvinti vardą</option><option value="del">Ištrinti</option><option value="banp">Ištrinti ir uždrausti</option>';
 var DAY='<option value="">Veiksmas...</option><option value="delta">Pridėti / atimti taškus</option><option value="set">Nustatyti taškus</option><option value="del">Ištrinti</option>';
 function rows(t,l,day){return "<h3>"+t+"</h3>"+(l.length?l.map(function(x){var n=esc(x.n);return '<div class="r"><span>'+n+'</span><b>'+x.p+'</b><select data-n="'+n+'" data-d="'+(day?1:0)+'">'+(day?DAY:FULL)+'</select></div>'}).join(""):"<p>Tuščia</p>")}
-function show(d){if(d.error){$("o").innerHTML='<span class="err">'+esc(d.error)+'</span>';return}last=d;
+function show(d){if(d.error){$("panel").hidden=true;$("msg").textContent=d.error;return}last=d;$("msg").textContent="";$("panel").hidden=false;
  $("st").hidden=false;$("st").innerHTML="Žaidėjų lentelėje: <b>"+d.stats.zaidejai+"</b> · taškų iš viso: <b>"+d.stats.taskai+"</b> · saugykla: <b>"+esc(d.saugykla)+"</b> · daugiklis: <b>x"+d.cfg.mult+"</b>";
  if(document.activeElement!==$("bn"))$("bn").value=d.cfg.banner||"";if(document.activeElement!==$("mu"))$("mu").value=String(d.cfg.mult);
  $("o").innerHTML=rows("Viso",d.all,0)+rows("Šiandien",d.day,1);
  $("rm").innerHTML=d.rooms.length?d.rooms.map(function(r){return '<div class="r"><span>'+esc(r.code)+' · '+r.players+' žaid. · '+esc(r.phase)+'</span><button data-c="'+esc(r.code)+'">Uždaryti</button></div>'}).join(""):"Nėra";
  $("bl").innerHTML=(d.banned&&d.banned.length)?d.banned.map(function(w){return '<span class="tag">'+esc(w)+' <a href="#" data-u="'+esc(w)+'">x</a></span>'}).join(""):"Nėra"}
-function run(b){api(b).then(show).catch(function(){$("o").innerHTML='<span class="err">Serveris neatsako arba tai sena serverio versija (atidaryk /api/version)</span>'})}
-$("go").onclick=function(){$("o").textContent="Kraunama...";run({})};$("k").onkeydown=function(e){if(e.key==="Enter")$("go").onclick()};
+function run(b){api(b).then(show).catch(function(){$("panel").hidden=true;$("msg").textContent="Serveris neatsako arba tai sena serverio versija (atidaryk /api/version)"})}
+$("go").onclick=function(){$("msg").textContent="Kraunama...";run({})};$("k").onkeydown=function(e){if(e.key==="Enter")$("go").onclick()};
 $("cd").onclick=function(){if(confirm("Išvalyti šiandienos lentelę?"))run({clear:"day"})};
 $("ca").onclick=function(){if(confirm("IŠVALYTI VISĄ lentelę?"))run({clear:"all"})};
 $("sv").onclick=function(){run({mult:+$("mu").value,banner:$("bn").value})};
