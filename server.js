@@ -138,7 +138,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v17";
+const VER="v18";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----
@@ -227,8 +227,13 @@ const server=http.createServer(async(req,res)=>{
       if(j.mult!=null){cfg.mult=Math.max(1,Math.min(10,Math.round(+j.mult)||1));await saveCfg()}
       if(j.banner!=null){cfg.banner=String(j.banner).slice(0,160).trim();await saveCfg()}
       if(j.closeRoom)rooms.delete(String(j.closeRoom).toUpperCase());
+      if(j.closeAll)rooms.clear();
+      let note;
+      if(j.clearCache){cache.clear();pmemo.clear();HTMLS.clear();note="Dainų talpykla išvalyta, kitas užkrovimas bus iš naujo"}
+      if(j.refreshArtist){const n=String(j.refreshArtist).slice(0,60);cache.delete("t:"+norm(n));cache.delete("a:"+norm(n));pmemo.clear();note="Atlikėjas „"+n+"“ bus perkrautas iš Deezer"}
+      if(j.gift){const g=Math.max(-1000,Math.min(1000,Math.round(+j.gift)||0));if(g){const top=await lbTop("lb:all",1000);for(const x of top)await lbPut("lb:all",x.n,Math.max(0,x.p+g));note="Visiems "+top.length+" žaidėjams "+(g>0?"pridėta ":"atimta ")+Math.abs(g)+" tšk."}}
       const all=await lbTop("lb:all",1000);
-      return send(res,200,{diag,all:all.slice(0,200),day:await lbTop(dk,200),banned,cfg,saugykla:UP?"Upstash (nuolatinė)":"atmintis (išsivalo)",
+      return send(res,200,{note,info:{ver:VER,uptime:Math.round(process.uptime()),cache:cache.size,node:process.version,mem:Math.round(process.memoryUsage().rss/1048576),artists:Object.keys(SNAP).length},diag,all:all.slice(0,200),day:await lbTop(dk,200),banned,cfg,saugykla:UP?"Upstash (nuolatinė)":"atmintis (išsivalo)",
         stats:{zaidejai:all.length,taskai:all.reduce((a,x)=>a+x.p,0)},rooms:[...rooms.values()].map(r=>({code:r.code,players:Object.keys(r.players).length,phase:r.phase}))});
     }
     if(u.pathname==="/api/mp"&&req.method==="POST"){
