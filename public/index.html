@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v23">
+<meta name="app-version" content="v24">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -420,7 +420,7 @@ input[type=text]:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 0 3p
     <div class="err" id="err" hidden></div>
   </section>
   <div id="reveal" hidden></div>
-  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v23</span></footer>
+  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v24</span></footer>
   <p class="seo">Atspėk dainą yra nemokamas lietuvių muzikos žaidimas. Klausykis trumpo dainos klipo, atspėk pavadinimą, žaisk dienos dainą, viršelių režimą arba su draugais.</p>
 </main>
 <aside class="lb" id="lb"><h3>Lyderiai</h3><div class="lbtabs"><button id="lbDay" class="on">Šiandien</button><button id="lbAll">Viso</button></div><ol id="lbList"></ol><input type="text" id="lbNick" maxlength="16" placeholder="Tavo slapyvardis" autocomplete="off" readonly><button class="lbbtn" id="lbNickBtn">Keisti slapyvardį</button><p class="lbhint" id="lbHint"></p></aside>
@@ -455,14 +455,14 @@ function buildCust(name){
     const a=await findArtistJ(name);if(!a)throw new Error("nerastas");
     const seen=new Set(),t=[];
     const add=x=>{if(!x||!x.id||!x.artist||x.artist.id!==a.id)return;const ti=x.title_short||x.title,k=core(ti);if(!k||seen.has(k))return;seen.add(k);
-      t.push({id:x.id,title:ti,artist:x.artist.name,albumId:x.album&&x.album.id,album:x.album&&x.album.title,cover:x.album&&(x.album.cover_medium||x.album.cover)})};
+      t.push({id:x.id,title:ti,artist:x.artist.name,albumId:x.album&&x.album.id,album:x.album&&x.album.title,cover:x.album&&(x.album.cover_medium||x.album.cover),cb:x.album&&(x.album.cover_big||x.album.cover_xl)})};
     const [top,se]=await Promise.all([jsonp("/artist/"+a.id+"/top?limit=100").catch(()=>({})),jsonp("/search?limit=100&q="+enc('artist:"'+a.name+'"')).catch(()=>({}))]);
     ((top&&top.data)||[]).forEach(add);((se&&se.data)||[]).forEach(add);
     if(!t.length)throw new Error("nėra dainų");
     const rec=C[name]={id:a.id,t,ts:Date.now()};saveC();
     (async()=>{try{const al=((await jsonp("/artist/"+a.id+"/albums?limit=60")).data)||[];       // fone pridedame ir albumų dainas
       for(const b of al.slice(0,25)){const d=await jsonp("/album/"+b.id+"/tracks?limit=100").catch(()=>({}));
-        ((d&&d.data)||[]).forEach(x=>{x.album=x.album||{id:b.id,title:b.title,cover_medium:b.cover_medium};add(x)});await sleep(300)}
+        ((d&&d.data)||[]).forEach(x=>{x.album=x.album||{id:b.id,title:b.title,cover_medium:b.cover_medium,cover_big:b.cover_big};add(x)});await sleep(300)}
       rec.t=t;saveC()}catch(e){}})();
     return rec})().finally(()=>{delete building[name]})}
 async function poolFor(names,o){
@@ -471,6 +471,10 @@ async function poolFor(names,o){
   await Promise.all(names.filter(n=>!ini.includes(n)).map(async n=>{try{const c=await buildCust(n);c.t.forEach(x=>{ts.add(x.id);if(x.albumId)as.add(x.albumId)})}catch(e){}}));
   return{t:[...ts],a:[...as]}}
 
+window.dzTrack=id=>jsonp("/track/"+id);
+window.dzCust=async names=>{const ini=await initial(),out=[];       // naujų atlikėjų dainos kambariui (Multiplayer)
+  await Promise.all(names.filter(n=>!ini.includes(n)).map(async n=>{try{const c=await buildCust(n);c.t.forEach(x=>out.push({id:x.id,title:x.title,artist:x.artist,album:x.album,cover:x.cb||x.cover}))}catch(e){}}));
+  return out.sort(()=>Math.random()-.5).slice(0,300)};
 // ---- dainos paėmimas naršyklėje ----
 async function fallback(url){
   const q=new URL(url,location.href).searchParams,daily=q.get("daily")==="1",yr=q.get("year")==="1",id=q.get("id"),opts=q.get("opts")==="1";
@@ -510,6 +514,7 @@ window.fetch=async(u,o)=>{
     if(s.startsWith("/api/search")){ // dainų / albumų automatinis užpildymas
       const q=new URL(s,location.href).searchParams,album=q.get("album")==="1",v=norm(q.get("q")),names=namesOf(s);
       let out=[];try{const r=await of(u,o);if(r.ok){const d=await r.json();if(Array.isArray(d))out=d}}catch(e){}
+      if(v.length>=2){const ini=await initial();await Promise.all(names.filter(n=>!ini.includes(n)&&!C[n]).slice(0,3).map(n=>buildCust(n).catch(()=>{})))}
       if(v.length>=2&&q.get("daily")!=="1"){const seen=new Set(out.map(x=>String(x.id)));
         for(const n of names){const c=C[n];if(!c)continue;for(const t of c.t){
           if(album){if(!t.albumId||seen.has(String(t.albumId)))continue;if(norm(t.album+" "+t.artist).includes(v)){seen.add(String(t.albumId));out.push({id:t.albumId,title:t.album,artist:t.artist,cover:t.cover})}}
@@ -524,7 +529,21 @@ window.fetch=async(u,o)=>{
       return J(o2);
     }
   }catch(e){}
-  if(!s.startsWith("/api/round")||s.includes("mode=cover"))return of(u,o);
+  if(s.startsWith("/api/hl")){ // „Daugiau / Mažiau“: jei serveris negauna Deezer duomenų – populiarumo balą paima naršyklė
+    let r;try{r=await of(u,o);if(r.ok)return r}catch(e){}
+    try{const q=new URL(s,location.href).searchParams,m=q.get("m")||"";
+      if(!m||m.startsWith("Deezer")){const ids=(await poolFor(namesOf(s))).t.filter(x=>String(x)!==q.get("ex"));
+        for(let k=0;k<6&&ids.length;k++){const f=await jsonp("/track/"+ids[Math.random()*ids.length|0]).catch(()=>null);
+          if(f&&f.rank>0)return J({id:f.id,title:f.title_short||f.title,artist:(f.artist&&f.artist.name)||"",cover:f.album&&(f.album.cover_big||f.album.cover_medium),rank:f.rank,metric:"Deezer populiarumo balas"})}}}catch(e){}
+    return r||J({error:"Nepavyko"});}
+  if(s.includes("mode=cover")&&s.startsWith("/api/round")){ // viršeliai: naujų atlikėjų albumai iš naršyklės sąrašo
+    try{const q=new URL(s,location.href).searchParams,nm=namesOf(s),ini=await initial(),cu=nm.filter(n=>!ini.includes(n)),aid=q.get("album");
+      if(cu.length){await Promise.all(cu.map(n=>buildCust(n).catch(()=>{})));
+        const T=cu.flatMap(n=>(C[n]&&C[n].t)||[]).filter(t=>t.albumId&&t.album&&t.cover),hit=aid&&T.find(t=>String(t.albumId)===aid);
+        if(T.length&&(hit||(!aid&&Math.random()<cu.length/nm.length))){const t=hit||T[Math.random()*T.length|0];
+          return J({id:t.id,title:t.title,artist:t.artist,album:t.album,albumId:t.albumId,cover:t.cover,coverBig:t.cb||t.cover})}}}catch(e){}
+    return of(u,o);}
+  if(!s.startsWith("/api/round"))return of(u,o);
   // raundas: jei yra naujų atlikėjų, dainą renkame naršyklėje; kitu atveju bandome serverį, o nepavykus – naršyklę
   try{const ini=await initial(),nm=namesOf(s);
     if(nm.some(n=>!ini.includes(n))&&!s.includes("daily=1")){try{return J(await fallback(s))}catch(e){}}}catch(e){}
@@ -791,7 +810,7 @@ function mpMenu(){
     audio.src=SILENT;{const pr=audio.play();audio.pause();if(pr&&pr.catch)pr.catch(()=>{});}
     const r=await mpPost({...o,name:nm});if(r.err){$("mpErr").textContent=r.err;return}
     mpMe=nm;mpC=r.code;mpP=r.pid;mpNames=r.names||[...on];mpK="";mpT=setInterval(mpTick,1000);mpTick();};
-  $("mpMake").onclick=()=>go({a:"create",rounds:+$("mpR").value,secs:+$("mpSec").value,one:$("mpOne").checked,names:[...on]});
+  $("mpMake").onclick=async()=>{$("mpMake").disabled=true;const songs=window.dzCust?await window.dzCust([...on]).catch(()=>[]):[];await go({a:"create",rounds:+$("mpR").value,secs:+$("mpSec").value,one:$("mpOne").checked,names:[...on],songs});$("mpMake").disabled=false};
   $("mpJoin").onclick=()=>go({a:"join",code:$("mpJoinC").value});
   $("mpX").onclick=mpClose;
 }
@@ -805,7 +824,10 @@ async function mpTick(){
   mpPlayers(s);
 }
 function mpClip(s,again){
-  const c=s.cur;revBuf=null;clearTimeout(mpTO);stopAudio();start=c.start;audio.src=c.preview;audio.volume=vol;audio.load();
+  const c=s.cur;
+  if(!c.preview&&c.cid&&window.dzTrack){ // serveris negavo garso nuorodos – kiekvienas žaidėjas pasiima ją pats iš Deezer
+    window.dzTrack(c.cid).then(f=>{if(f&&f.preview){c.preview=f.preview;mpClip(s,again)}else{const m=$("mpMsg");if(m)m.textContent="Nepavyko užkrauti garso – balsuokite už praleidimą"}}).catch(()=>{const m=$("mpMsg");if(m)m.textContent="Nepavyko užkrauti garso – balsuokite už praleidimą"});return}
+  revBuf=null;clearTimeout(mpTO);stopAudio();start=c.start;audio.src=c.preview;audio.volume=vol;audio.load();
   prep(()=>{mpTO=setTimeout(()=>{{const m=$("mpMsg");if(m&&m.className==="mpmsg")m.textContent="Klausyk...";}playClip(s.secs);
     setTimeout(()=>{{const m=$("mpMsg");if(m&&m.className==="mpmsg")m.textContent="Spėk dainą"}},s.secs*1000)},again?0:Math.max(0,c.t0-(Date.now()+mpOff)))});
 }

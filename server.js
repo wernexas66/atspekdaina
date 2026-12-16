@@ -131,9 +131,14 @@ const originOf=req=>{let h=req.headers["x-forwarded-host"]||req.headers.host||""
 const rooms=new Map(),uid=()=>Math.random().toString(36).slice(2,8);
 async function mpRound(r){
   let f={},id;
-  while(r.i<r.ids.length){id=r.ids[r.i];f=await dz("/track/"+id,true);if(f.preview)break;r.i++}
+  let client=false;
+  while(r.i<r.ids.length){id=r.ids[r.i];f=(await dz("/track/"+id,true))||{};if(f.preview)break;
+    if(!f.id&&r.meta&&r.meta[id]){client=true;break} // Deezer serveriui nepasiekiamas – garso nuorodą paims žaidėjų naršyklės
+    r.i++}
   if(r.i>=r.ids.length){r.phase="final";return false}
-  r.cur={id,title:f.title_short||f.title||"?",artist:(f.artist&&f.artist.name)||"",album:f.album&&f.album.title,cover:f.album&&(f.album.cover_big||f.album.cover_medium),preview:f.preview,start:Math.random()*14,t0:Date.now()+3000};
+  const m=(r.meta&&r.meta[id])||{};
+  r.cur=client?{id,title:m.title||"?",artist:m.artist||"",album:m.album,cover:m.cover,preview:"",client:1,start:Math.random()*14,t0:Date.now()+3000}
+   :{id,title:f.title_short||f.title||"?",artist:(f.artist&&f.artist.name)||"",album:f.album&&f.album.title,cover:f.album&&(f.album.cover_big||f.album.cover_medium),preview:f.preview,start:Math.random()*14,t0:Date.now()+3000};
   r.phase="play";r.votes=new Set();for(const p of Object.values(r.players))p.ans=0;return true;
 }
 async function mpState(r,pid){
@@ -144,9 +149,9 @@ async function mpState(r,pid){
   const c=r.cur,rev=r.phase==="reveal"&&c,live=c&&(r.phase==="play"||rev);
   return{limit:25,votes:r.votes?r.votes.size:0,ph:r.phase,i:r.i,n:r.ids.length,secs:r.secs,one:r.one,now,host:r.host===pid,code:r.code,names:r.names,
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
-    cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
+    cur:live?{preview:c.preview,cid:c.client?c.id:undefined,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v23";
+const VER="v24";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----
@@ -254,10 +259,16 @@ const server=http.createServer(async(req,res)=>{
       const j=await readJ(req),a=j.a,nm=s=>String(s||"").trim().slice(0,16)||"Žaidėjas";
       for(const[k,x]of rooms)if(Date.now()-x.made>72e5)rooms.delete(k);
       if(a==="create"){bump("rooms");
-        const nn=(j.names||[]).slice(0,30),p=await pool(nn.length?nn:ARTISTS),ids=p.map(x=>x.id).sort(()=>Math.random()-.5).slice(0,Math.min(20,+j.rounds||10));
+        const nn=(j.names||[]).slice(0,30),p=await pool(nn.length?nn:ARTISTS),meta={};
+        p.forEach(x=>{meta[x.id]={title:x.title,artist:x.artist,album:x.album,cover:x.coverBig||x.cover}});
+        // šeimininko naršyklė gali atsiųsti ir naujų atlikėjų dainas (kai serveris negauna Deezer duomenų)
+        const okc=c=>/^https:\/\/[a-z0-9.-]*dzcdn\.net\//.test(String(c||""))?String(c).slice(0,300):"";
+        const extra=(Array.isArray(j.songs)?j.songs:[]).slice(0,400).filter(x=>x&&Number.isFinite(+x.id)&&x.title).map(x=>({id:+x.id,title:String(x.title).slice(0,120),artist:String(x.artist||"").slice(0,80),album:String(x.album||"").slice(0,120),cover:okc(x.cover)}));
+        extra.forEach(x=>{if(!meta[x.id])meta[x.id]={title:x.title,artist:x.artist,album:x.album,cover:x.cover}});
+        const ids=[...new Set([...p.map(x=>x.id),...extra.map(x=>x.id)])].sort(()=>Math.random()-.5).slice(0,Math.min(20,+j.rounds||10));
         if(!ids.length)return send(res,200,{err:"Nepavyko rasti dainų"});
         const code=uid().slice(0,4).toUpperCase(),pid=uid();
-        rooms.set(code,{code,host:pid,names:nn.length?nn:ARTISTS,ids,i:0,secs:Math.max(1,Math.min(15,+j.secs||5)),one:!!j.one,phase:"lobby",players:{[pid]:{name:nm(j.name),score:0,ans:0}},made:Date.now()});
+        rooms.set(code,{code,host:pid,names:nn.length?nn:ARTISTS,ids,meta,i:0,secs:Math.max(1,Math.min(15,+j.secs||5)),one:!!j.one,phase:"lobby",players:{[pid]:{name:nm(j.name),score:0,ans:0}},made:Date.now()});
         return send(res,200,{code,pid,names:nn});
       }
       const r=rooms.get(String(j.code||"").toUpperCase());if(!r)return send(res,200,{err:"Kambarys nerastas"});
