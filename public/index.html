@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v20">
+<meta name="app-version" content="v21">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -328,6 +328,22 @@ input[type=text]:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 0 3p
 @media(prefers-reduced-motion:reduce){h1{animation:none}.track.pl{animation:none}}
 @media(max-width:520px){h1{font-size:1.9rem;text-shadow:2px 2px 0 var(--pink),4px 4px 0 var(--cyan)}}
 }
+
+/* v21: telefone atlikėjai vienoje slenkamoje eilutėje, kad žaidimas matytųsi iš karto */
+.artedit{display:none}
+@media (max-width:600px){
+ .artists{position:relative;margin-bottom:16px}
+ .artists:not(.open) .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:2px 0 4px;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+ .artists:not(.open) .chips::-webkit-scrollbar{display:none}
+ .artists:not(.open) .chips .chip{flex:none;scroll-snap-align:start}
+ .artists:not(.open) .artmore{display:none}
+ .artedit{display:inline-block;margin-top:2px;background:none;border:0;padding:6px 2px;color:var(--cyan,#5fe3ff);font:inherit;font-size:.9rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+ .artists.open .chips{margin-bottom:10px}
+ header{margin-bottom:14px}
+ .modes{margin-bottom:12px}
+}
+/* v21: kompiuteryje lyderių lentelė stovi greta žaidimo, o ne prilipusi prie krašto */
+@media (min-width:1200px){.lb{left:max(12px,calc(50% - 320px - 240px - 28px))}}
 </style>
 </head>
 <body>
@@ -359,9 +375,13 @@ input[type=text]:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 0 3p
   </header>
   <div class="modes" id="modes"><button data-m="clip" class="on">Klipai</button><button data-m="cover">Viršeliai</button><button id="moreBtn">Kiti žaidimai</button>
     <div class="more" id="more" hidden><button data-m="speed">60 s</button><button data-m="rounds">10 raundų</button><button data-m="hl">Daugiau / Mažiau</button><button data-m="year">Metai</button><button data-m="artist">Atlikėjas</button><button data-m="reverse">Atbulinis</button><button id="mpBtn">Multiplayer</button></div></div>
+  <div class="artists" id="artists">
   <div class="chips" id="chips" aria-label="Atlikėjai"></div>
+  <button class="artedit" id="artEdit" aria-expanded="false" aria-controls="artMore">Keisti atlikėjus</button>
+  <div class="artmore" id="artMore">
   <div class="addform"><input type="text" id="aq" placeholder="+ Pridėti atlikėją" aria-label="Pridėti atlikėją" autocomplete="off"><ul id="asugg" hidden></ul></div>
   <div class="artbtns"><button id="clearAll">Pašalinti visus</button><button id="resetAll">Pradiniai atlikėjai</button></div>
+  </div></div>
 
   <section class="stage" id="game" data-mode="clip">
     <div class="clock" id="clock" hidden><span id="ct"></span><div class="cbar"><i id="cb"></i></div></div>
@@ -390,10 +410,10 @@ input[type=text]:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 0 3p
     <div class="err" id="err" hidden></div>
   </section>
   <div id="reveal" hidden></div>
-  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v20</span></footer>
+  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v21</span></footer>
   <p class="seo">Atspėk dainą yra nemokamas lietuvių muzikos žaidimas. Klausykis trumpo dainos klipo, atspėk pavadinimą, žaisk dienos dainą, viršelių režimą arba su draugais.</p>
 </main>
-<aside class="lb" id="lb"><h3>Lyderiai</h3><div class="lbtabs"><button id="lbDay" class="on">Šiandien</button><button id="lbAll">Viso</button></div><ol id="lbList"></ol><input type="text" id="lbNick" maxlength="16" placeholder="Slapyvardis (spausk, kad pakeistum)" autocomplete="off" readonly><button class="lbbtn" id="lbNickBtn">Keisti slapyvardį</button><p class="lbhint" id="lbHint"></p></aside>
+<aside class="lb" id="lb"><h3>Lyderiai</h3><div class="lbtabs"><button id="lbDay" class="on">Šiandien</button><button id="lbAll">Viso</button></div><ol id="lbList"></ol><input type="text" id="lbNick" maxlength="16" placeholder="Tavo slapyvardis" autocomplete="off" readonly><button class="lbbtn" id="lbNickBtn">Keisti slapyvardį</button><p class="lbhint" id="lbHint"></p></aside>
 <script>
 // Įklijuok savo Ko-fi / Buy Me a Coffee / Patreon nuorodą, kad atsirastų „Paremti" mygtukas
 const SUPPORT_URL="";
@@ -416,6 +436,7 @@ function chips(noLoad){
   $("chips").innerHTML=all.map(n=>`<button class="chip" aria-pressed="${on.has(n)&&!daily}" data-n="${esc(n)}">${av(n)}${esc(n)}</button>`).join("");if(!noLoad)loadPics();
   $("dailyBtn").setAttribute("aria-pressed",daily);
 }
+$("artEdit").onclick=()=>{const o=$("artists").classList.toggle("open");$("artEdit").setAttribute("aria-expanded",o);$("artEdit").textContent=o?"Baigti":"Keisti atlikėjus";if(o)$("aq").focus()};
 $("chips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;
   daily=false;const n=c.dataset.n; // paspaudus atlikėją jis pašalinamas iš sąrašo
   all=all.filter(a=>a!==n);on.delete(n);if(!on.size&&all.length)on.add(all[0]);sv("all",all);sv("on",[...on]);chips();newRound();};
