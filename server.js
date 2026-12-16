@@ -15,8 +15,7 @@ const cache=new Map();
 const HTMLS=new Map();
 async function cached(k,fn,ttl){const c=cache.get(k);if(c&&Date.now()-c.t<ttl)return c.v;const v=await fn();if(v!=null&&!(Array.isArray(v)&&!v.length))cache.set(k,{t:Date.now(),v});return v}
 const findArtist=n=>cached("a:"+norm(n),async()=>{
-  let l=[];try{l=((await dz("/search/artist?limit=5&q="+encodeURIComponent(n),true)).data)||[]}catch(e){}
-  if(!l.length){const loc=ARTISTS.find(x=>norm(x)===norm(n));if(loc)return{id:0,name:loc,pic:""}} // pradiniai atlikėjai veikia ir be Deezer
+  const l=((await dz("/search/artist?limit=5&q="+encodeURIComponent(n),true)).data)||[];
   const ex=l.filter(a=>norm(a.name)===norm(n));
   const a=(ex.length?ex:l).sort((x,y)=>(y.nb_fan||0)-(x.nb_fan||0))[0];
   return a?{id:a.id,name:a.name,pic:a.picture_small||a.picture||""}:null;
@@ -147,7 +146,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v26";
+const VER="v19";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----
@@ -184,12 +183,7 @@ const server=http.createServer(async(req,res)=>{
     if(u.pathname==="/api/artists")return send(res,200,ARTISTS);
     if(u.pathname==="/api/artist"){const a=await findArtist(q.get("name")||"");return a?send(res,200,a):send(res,404,{error:"Atlikėjas nerastas"})}
     if(u.pathname==="/api/pics"){const ns=(q.get("a")||"").split("|").filter(Boolean).slice(0,40),o={};await Promise.all(ns.map(async n=>{try{const a=await findArtist(n);if(a&&a.pic)o[n]=a.pic}catch(e){}}));return send(res,200,o)}
-    if(u.pathname==="/api/artistsearch"){const qq=q.get("q")||"",nq=norm(qq);
-      // pradiniai atlikėjai randami ir be Deezer (kai Deezer blokuoja serverį)
-      const loc=nq?ARTISTS.filter(n=>norm(n).includes(nq)).map(n=>({id:"l:"+n,name:n,picture:""})):[];
-      let l=[];try{l=((await dz("/search/artist?limit=6&q="+encodeURIComponent(qq),true)).data)||[]}catch(e){}
-      const out=[...loc,...l.map(a=>({id:a.id,name:a.name,picture:a.picture_small})).filter(a=>!loc.some(x=>norm(x.name)===norm(a.name)))];
-      return send(res,200,out.slice(0,8))}
+    if(u.pathname==="/api/artistsearch"){const l=((await dz("/search/artist?limit=6&q="+encodeURIComponent(q.get("q")||""),true)).data)||[];return send(res,200,l.map(a=>({id:a.id,name:a.name,picture:a.picture_small})))}
     if(u.pathname==="/api/stats"){const o={};for(const n of ARTISTS)o[n]=(await tracksOf(n)).length;return send(res,200,o)}
     if(u.pathname==="/robots.txt"){res.writeHead(200,{"Content-Type":"text/plain"});return res.end("User-agent: *\nAllow: /\nSitemap: "+originOf(req)+"/sitemap.xml\n")}
     if(u.pathname==="/sitemap.xml"){res.writeHead(200,{"Content-Type":"application/xml"});return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+originOf(req)+'/</loc></url></urlset>')}
@@ -306,7 +300,6 @@ const server=http.createServer(async(req,res)=>{
     if(u.pathname==="/api/hl")bump("hl");
     if(u.pathname==="/api/round")return send(res,200,await round(names,q.get("daily")==="1",q.get("mode")==="cover",q.get("id"),q.get("album"),q.get("year")==="1",q.get("opts")==="1",new Set((q.get("ex")||"").split(",").filter(Boolean).slice(-80))));
     if(u.pathname==="/api/search")return send(res,200,await search(q.get("q")||"",q.get("daily")==="1"?ARTISTS:names,q.get("album")==="1"));
-    if(/^\/fonts\/[a-z0-9.-]+\.woff2$/.test(u.pathname)){try{const d=fs.readFileSync(ap(u.pathname.slice(1)));res.writeHead(200,{"Content-Type":"font/woff2","Cache-Control":"public, max-age=31536000, immutable"});return res.end(d)}catch(e){return send(res,404,{error:"Nerasta"})}}
     const ST={"/og.png":"image/png","/favicon.png":"image/png","/favicon.ico":"image/x-icon","/apple-touch-icon.png":"image/png"};
     if(ST[u.pathname]){try{const d=fs.readFileSync(ap(u.pathname.slice(1)));res.writeHead(200,{"Content-Type":ST[u.pathname],"Cache-Control":"public, max-age=86400"});return res.end(d)}catch(e){return send(res,404,{error:"Nerasta"})}}
     // puslapio adresas įrašomas į nuorodų peržiūros (og:) žymas pagal tai, kuriuo adresu atidaryta svetainė
