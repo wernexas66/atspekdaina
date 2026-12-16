@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v19f">
+<meta name="app-version" content="v19g">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -370,12 +370,28 @@ html:not([data-theme=light]) .corners .chip.daily[aria-pressed=true]{background:
 #wave.on{opacity:.26}
 [data-theme=light] #wave.on{opacity:.2}
 @media (prefers-reduced-motion:reduce){#wave{display:none}}
+
+/* v19g: grojimo mygtukas ir garso slankiklis */
+html:not([data-theme=light]) #play{width:76px;height:76px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#ff8ac4 0,var(--pink) 48%,#c2147a 100%);color:#fff;box-shadow:0 0 0 3px #1b0a3c,0 0 0 5px rgba(39,232,216,.85),0 0 28px rgba(255,45,149,.55),inset 0 2px 6px rgba(255,255,255,.35);transition:transform .15s,box-shadow .25s}
+html:not([data-theme=light]) #play:hover:not(:disabled){transform:scale(1.06)}
+html:not([data-theme=light]) #play:active:not(:disabled){transform:scale(.93)}
+html:not([data-theme=light]) #play.on{animation:plpulse 1.3s ease-in-out infinite}
+html:not([data-theme=light]) #play:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+@keyframes plpulse{0%,100%{box-shadow:0 0 0 3px #1b0a3c,0 0 0 5px rgba(39,232,216,.85),0 0 22px rgba(255,45,149,.5),inset 0 2px 6px rgba(255,255,255,.35)}50%{box-shadow:0 0 0 3px #1b0a3c,0 0 0 9px rgba(39,232,216,.3),0 0 44px rgba(255,45,149,.85),inset 0 2px 6px rgba(255,255,255,.35)}}
+@media (prefers-reduced-motion:reduce){html:not([data-theme=light]) #play.on{animation:none}}
+html:not([data-theme=light]) .vol{color:var(--cyan);gap:12px}
+html:not([data-theme=light]) .vol .spk{flex:none;filter:drop-shadow(0 0 6px rgba(39,232,216,.6))}
+html:not([data-theme=light]) .vol input[type=range]{height:8px;border-radius:99px;cursor:pointer;background:linear-gradient(90deg,var(--pink),var(--amber) var(--v,70%),rgba(255,255,255,.12) var(--v,70%));box-shadow:inset 0 1px 3px rgba(0,0,0,.5),0 0 12px rgba(255,45,149,.18)}
+html:not([data-theme=light]) .vol input[type=range]::-webkit-slider-thumb{width:22px;height:22px;border:3px solid var(--pink);background:#fff;box-shadow:0 0 0 3px rgba(255,45,149,.25),0 0 14px rgba(255,45,149,.8);transition:transform .12s}
+html:not([data-theme=light]) .vol input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18)}
+html:not([data-theme=light]) .vol input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid var(--pink);background:#fff;box-shadow:0 0 14px rgba(255,45,149,.8)}
+html:not([data-theme=light]) .vol input[type=range]:focus-visible{outline:2px solid var(--cyan);outline-offset:5px}
 </style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
 <canvas id="wave" aria-hidden="true"></canvas>
-<div class="corners"><button class="lbtoggle chip" id="lbToggle">Lyderiai</button><button class="chip" id="profBtn" aria-label="Profilis">Profilis</button><button class="chip" id="themeBtn" aria-label="Tema">Tema</button><button class="chip" id="helpBtn" aria-label="Kaip žaisti">?</button><button class="chip daily" id="dailyBtn" aria-pressed="false">📅 Dienos daina</button></div>
+<div class="corners"><button class="lbtoggle chip" id="lbToggle">Lyderiai</button><button class="chip" id="profBtn" aria-label="Profilis">Profilis</button><button class="chip" id="helpBtn" aria-label="Kaip žaisti">?</button><button class="chip daily" id="dailyBtn" aria-pressed="false">📅 Dienos daina</button></div>
 <canvas id="fx"></canvas>
 <div class="toast" id="toast" hidden></div>
 <div class="intro" id="mp" role="dialog" aria-modal="true" hidden><div class="introcard" id="mpBody"></div></div>
@@ -421,7 +437,7 @@ html:not([data-theme=light]) .corners .chip.daily[aria-pressed=true]{background:
     <div class="ctrl">
       <button id="play" aria-label="Groti" disabled></button>
       <div class="grow">
-        <label class="vol">Garsas <input type="range" id="vol" min="0" max="1" step="0.01" aria-label="Garsas"></label>
+        <label class="vol"><svg class="spk" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l4.5 3.7V5.8L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.2 6.5a8 8 0 0 1 0 11"/></svg> <input type="range" id="vol" min="0" max="1" step="0.01" aria-label="Garsas"></label>
       </div>
       <button id="skip" disabled>Praleisti</button>
       <button id="hint" disabled>Užuomina (−1)</button>
@@ -560,7 +576,7 @@ window.fetch=async(u,o)=>{
 // Įklijuok savo Ko-fi / Buy Me a Coffee / Patreon nuorodą, kad atsirastų „Paremti" mygtukas
 const SUPPORT_URL="";
 const SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
-const PLAY='<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+const PLAY='<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" style="margin-left:3px"><path d="M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="6.5" y="5" width="3.8" height="14" rx="1.4"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.4"/></svg>';
 const BLUR=[16,11,7,3,0],STAGES=[0.2,0.5,2,8,15],$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nt=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)|\[.*?\]|feat.*$|- .*(remaster|version|edit).*$/g,"").replace(/[^a-z0-9]/g,"");
@@ -707,7 +723,7 @@ function setMode(m){
   $("q").placeholder=m==="cover"?"Ieškok albumo pavadinimo…":"Ieškok dainos pavadinimo…";
 }
 $("modes").onclick=e=>{const b=e.target.closest("button");if(!b||!b.dataset.m)return;$("more").hidden=true;daily=false;setMode(b.dataset.m);chips();newRound();};
-function setPlaying(p){playing=p;const tk=document.getElementById("track");if(tk)tk.classList.toggle("pl",!!p);const mr=document.getElementById("mpRe");if(mr)mr.textContent=p?"Sustabdyti klipą":"Pakartoti klipą";$("play").innerHTML=p?PAUSE:PLAY;const pp=$("pp");if(pp)pp.textContent=p?"Sustabdyti peržiūrą":"Groti peržiūrą";$("play").setAttribute("aria-label",p?"Sustabdyti":"Groti");
+function setPlaying(p){playing=p;{const pb=document.getElementById("play");if(pb)pb.classList.toggle("on",!!p)}const tk=document.getElementById("track");if(tk)tk.classList.toggle("pl",!!p);const mr=document.getElementById("mpRe");if(mr)mr.textContent=p?"Sustabdyti klipą":"Pakartoti klipą";$("play").innerHTML=p?PAUSE:PLAY;const pp=$("pp");if(pp)pp.textContent=p?"Sustabdyti peržiūrą":"Groti peržiūrą";$("play").setAttribute("aria-label",p?"Sustabdyti":"Groti");
   if(!p){const f=$("fill"),m=getComputedStyle(f).transform;f.style.transition="none";f.style.transform=m&&m!=="none"?m:"scaleX(0)";}}
 function stopAudio(){clearTimeout(timer);audio.pause();try{if(revSrc)revSrc.stop()}catch(e){}revSrc=null;setPlaying(false);}
 function prep(cb){
@@ -735,7 +751,7 @@ let t0=Date.now(),cdIv,pl=null,plk="";
 const played=ld("played",{t:{},a:{}});
 const prof=ld("prof",{nick:"",g:0,w:0,ms:0,days:[],art:{},ach:{},best:0});
 if(!prof.tok){prof.tok=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");sv("prof",prof)}
-document.documentElement.dataset.theme=ld("theme","dark");
+document.documentElement.dataset.theme="dark";
 async function getPool(){const k=[...on].join("|");if(pl&&plk===k)return pl;pl=await(await fetch("/api/pool?a="+encodeURIComponent(k))).json();plk=k;return pl;}
 async function nextId(kind,excl){
   if(daily||mode==="speed")return undefined;
@@ -771,7 +787,6 @@ function openProfile(){
 }
 $("profBtn").onclick=openProfile;$("profClose").onclick=()=>{$("profile").hidden=true};
 $("nick").onclick=()=>askNick();
-$("themeBtn").onclick=()=>{const t=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=t;sv("theme",t)};
 
 /* ----- lyderiai ----- */
 let lbW="day";
@@ -842,9 +857,9 @@ function mpView(s){
     $("mpCopy").onclick=async()=>{try{await navigator.clipboard.writeText(s.code);$("mpCopy").textContent="Nukopijuota!"}catch(e){prompt("Kodas:",s.code)}};
     if(s.host)$("mpGo").onclick=async()=>{$("mpGo").disabled=true;$("mpGo").textContent="Pradedama...";const r=await mpPost({a:"start",code:mpC,pid:mpP});if(r.err){$("mpGo").disabled=false;$("mpGo").textContent="Pradėti";toast(r.err)}};
   }else if(s.ph==="play"){
-    B.innerHTML=`<h2>Raundas ${s.i+1} / ${s.n}</h2><p class="mpmsg" id="mpMsg">Pasiruošk...</p><div class="introsub" id="mpT"></div><button class="pp" id="mpRe">Groti klipą</button><label class="vol">Garsas <input type="range" id="mpVol" min="0" max="1" step="0.01"></label><input type="text" id="mpQ" placeholder="Ieškok dainos pavadinimo..." autocomplete="off"><div class="mpres" id="mpS"></div>${pl}<button class="pp" id="mpSkip">Balsuoti už praleidimą</button><button class="pp" id="mpX">Išeiti</button>`;
+    B.innerHTML=`<h2>Raundas ${s.i+1} / ${s.n}</h2><p class="mpmsg" id="mpMsg">Pasiruošk...</p><div class="introsub" id="mpT"></div><button class="pp" id="mpRe">Groti klipą</button><label class="vol"><svg class="spk" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l4.5 3.7V5.8L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.2 6.5a8 8 0 0 1 0 11"/></svg> <input type="range" id="mpVol" min="0" max="1" step="0.01"></label><input type="text" id="mpQ" placeholder="Ieškok dainos pavadinimo..." autocomplete="off"><div class="mpres" id="mpS"></div>${pl}<button class="pp" id="mpSkip">Balsuoti už praleidimą</button><button class="pp" id="mpX">Išeiti</button>`;
     mpVoted=false;mpClip(s);$("mpRe").onclick=()=>{if(playing)stopAudio();else mpClip(s,true)};
-    $("mpVol").value=vol;$("mpVol").oninput=e=>{vol=+e.target.value;audio.volume=vol;sv("vol",vol)};if(/iPad|iPhone|iPod/.test(navigator.userAgent))$("mpVol").parentElement.hidden=true;
+    $("mpVol").value=vol;$("mpVol").style.setProperty("--v",(vol*100)+"%");$("mpVol").oninput=e=>{vol=+e.target.value;audio.volume=vol;sv("vol",vol);e.target.style.setProperty("--v",(e.target.value*100)+"%")};if(/iPad|iPhone|iPod/.test(navigator.userAgent))$("mpVol").parentElement.hidden=true;
     $("mpSkip").onclick=()=>{mpPost({a:"vote",code:mpC,pid:mpP});mpVoted=true;$("mpSkip").disabled=true;$("mpSkip").textContent="Balsavai už praleidimą"};
     let st;
     $("mpQ").oninput=e=>{clearTimeout(st);const v=e.target.value.trim();if(v.length<2){$("mpS").innerHTML="";return}
@@ -994,7 +1009,7 @@ function finish(won){
 }
 $("play").onclick=()=>{if(!cur)return;if(playing)return stopAudio();playClip(done?15:STAGES[stage]);};
 $("skip").onclick=()=>cur&&!done?advance():newRound();
-$("vol").value=vol;$("vol").oninput=e=>{vol=+e.target.value;audio.volume=vol;sv("vol",vol)};
+const setV=e=>e.style.setProperty("--v",(e.value*100)+"%");$("vol").value=vol;setV($("vol"));$("vol").oninput=e=>{vol=+e.target.value;audio.volume=vol;sv("vol",vol);setV(e.target)};
 
 /* ----- spėjimas ----- */
 $("q").oninput=e=>{
