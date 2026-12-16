@@ -344,6 +344,14 @@ input[type=text]:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 0 3p
 }
 /* v21: kompiuteryje lyderių lentelė stovi greta žaidimo, o ne prilipusi prie krašto */
 @media (min-width:1200px){.lb{left:max(12px,calc(50% - 320px - 240px - 28px))}}
+
+/* v21: užvedus pelę ant pavadinimo raidės šoka kaip pagal ritmą */
+#title{cursor:default;user-select:none}
+#title .l{display:inline-block;transition:color .2s}
+#title:hover .l,#title.dance .l{animation:hop .62s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*55ms) infinite alternate}
+#title:hover .l:nth-child(odd),#title.dance .l:nth-child(odd){color:#fff3b0}
+@keyframes hop{0%{transform:translateY(0) rotate(0)}40%{transform:translateY(-.16em) rotate(-6deg) scale(1.08)}100%{transform:translateY(.02em) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){#title:hover .l,#title.dance .l{animation:none}}
 </style>
 </head>
 <body>
@@ -370,7 +378,7 @@ input[type=text]:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 0 3p
 <main>
   <div class="banner" id="banner" hidden></div>
   <header>
-    <h1>Atspėk<br>dainą</h1>
+    <h1 id="title" aria-label="Atspėk dainą"><span class="w" aria-hidden="true">Atspėk</span><br><span class="w" aria-hidden="true">dainą</span></h1>
     <div class="score"><b id="score">0</b>taškai · serija <span id="streak">0</span> · rekordas <span id="best">0</span><br><a href="#" id="nickLink" class="nicklink">Slapyvardis</a></div>
   </header>
   <div class="modes" id="modes"><button data-m="clip" class="on">Klipai</button><button data-m="cover">Viršeliai</button><button id="moreBtn">Kiti žaidimai</button>
@@ -898,6 +906,11 @@ if(all){all=all.filter(n=>!GONE.includes(n));on=new Set([...on].filter(n=>!GONE.
   $("score").textContent=score;$("best").textContent=best.streak;
   chips();newRound();
 })();
+
+// v21: pavadinimo raidės atskiruose span, kad galėtų šokti (telefone – paspaudus)
+(()=>{const t=document.getElementById("title");if(!t)return;let k=0;
+t.querySelectorAll(".w").forEach(w=>{w.innerHTML=[...w.textContent].map(c=>`<span class="l" style="--i:${k++}">${c}</span>`).join("")});
+t.addEventListener("click",()=>{t.classList.add("dance");clearTimeout(t._d);t._d=setTimeout(()=>t.classList.remove("dance"),1900)})})();
 </script>
 </body>
 </html>
