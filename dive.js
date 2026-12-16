@@ -41,8 +41,24 @@ module.exports=function(c){
   async function bcount(k){if(UP)return+(await rc(["ZCARD",k]))||0;return Object.keys(mem.board[k]||{}).length}
   async function brank(k,m){if(UP){const r=await rc(["ZREVRANK",k,m]);return r==null?0:+r+1}const a=Object.entries(mem.board[k]||{}).sort((x,y)=>y[1]-x[1]);return a.findIndex(x=>x[0]===m)+1}
   // ---- retumas ----
-  const label=p=>p<.03?"Neįtikėtinai retas atsakymas":p<.08?"Labai retas atsakymas":p<.2?"Retas atsakymas":p<.4?"Įprastas atsakymas":"Visi taip atsako";
-  function depthOf(share){return Math.round(20+200*Math.pow(1-share,3))}
+  // pakopos pagal jūros gyvius: kuo rečiau atsakoma, tuo gilesnis gyvis
+  const label=p=>p<.02?"Krakenas":p<.06?"Banginis":p<.15?"Tunas":p<.3?"Menkė":p<.5?"Sardinė":"Planktonas";
+  const note=p=>p<.02?"Beveik niekas taip neatsako.":p<.06?"Labai retas atsakymas.":p<.15?"Retas atsakymas.":p<.3?"Nedažnas atsakymas.":p<.5?"Daug kas taip atsako.":"Tai atsakymas, kurį visi išrėkia.";
+  // nišiniai atsakymai vertinami daug daugiau: nuolydis staigus
+  function depthOf(share){return Math.round(10+260*Math.pow(1-share,5))}
+  // klaidų taisymas: atstumas tarp dviejų eilučių
+  function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);let p=Array.from({length:n+1},(_,i)=>i);
+    for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+  function match(q,p){
+    const nq=norm(String(q||"")).replace(/\s+(feat|ft)\s.*$/,"");if(nq.length<2)return null;
+    const{list}=songs(),ok=x=>p&&p.test(x)?0:1;let best=null;
+    const consider=(x,d,t)=>{const k=[d,ok(x),t];if(!best||k[0]<best.k[0]||(k[0]===best.k[0]&&(k[1]<best.k[1]||(k[1]===best.k[1]&&k[2]<best.k[2]))))best={x,k}};
+    for(const x of list){
+      if(x.ct===nq){consider(x,0,0);continue}
+      if(nq.length>=4&&x.ct.startsWith(nq))consider(x,1,x.ct.length-nq.length);
+      const lim=nq.length<=4?0:nq.length<=7?1:2,d=lev(nq,x.ct);if(d<=lim)consider(x,2+d,0);
+    }
+    if(!best)return null;return{id:best.x.id,title:best.x.title,artist:best.x.artist,exact:best.x.ct===nq}}
   // pradinis svoris pagal YouTube peržiūras: populiaresnės dainos – dažnesni atsakymai
   function prior(valid){const YT=getYT(),v=valid.map(x=>1+(+YT[x.id]||50000)),sum=v.reduce((a,b)=>a+b,0),o={};valid.forEach((x,i)=>o[x.key]=v[i]/sum);return o}
   const K=25;
@@ -60,11 +76,8 @@ module.exports=function(c){
       const tok=q.get("tok");let mine=tokOk(tok)?await uget(`dvu:${d}:${tok}`):null;
       return send(res,200,{day:d,prompts:P.map(p=>({i:p.i,text:p.text})),done:mine?mine.a:{},total:await bcount("dvb:"+d)});
     }
-    if(u.pathname==="/api/dive/search"){
-      const t=norm(q.get("q")||"");if(t.length<2)return send(res,200,[]);
-      const{list}=songs(),a=[],b=[];
-      for(const x of list){if(x.ct.startsWith(t))a.push(x);else if(x.ct.includes(t)||norm(x.artist).includes(t))b.push(x)}
-      return send(res,200,[...a,...b].slice(0,8).map(x=>({id:x.id,title:x.title,artist:x.artist})));
+    if(u.pathname==="/api/dive/match"){
+      const p=P[+q.get("i")];const m=match(q.get("q"),p);return send(res,200,m||{none:true});
     }
     if(u.pathname==="/api/dive/answer"&&req.method==="POST"){
       const j=await readJ(req),i=+j.i,p=P[i],tok=j.tok;
@@ -75,7 +88,7 @@ module.exports=function(c){
       const s=j.id?S.byId[+j.id]:null;
       let r;
       if(!s||!p.test(s)){r={i,ok:false,gain:0,top:st.top(),answer:s?{title:s.title,artist:s.artist}:null}}
-      else{const sh=st.share(s.key);r={i,ok:true,gain:depthOf(sh),pct:Math.max(1,Math.round(sh*100)),label:label(sh),top:st.top(),answer:{title:s.title,artist:s.artist}};await hincr(`dv:${d}:${i}`,s.key)}
+      else{const sh=st.share(s.key);r={i,ok:true,gain:depthOf(sh),pct:Math.max(1,Math.round(sh*100)),label:label(sh),note:note(sh),top:st.top(),answer:{title:s.title,artist:s.artist}};await hincr(`dv:${d}:${i}`,s.key)}
       me.a[i]=r;await uset(uk,me);return send(res,200,r);
     }
     if(u.pathname==="/api/dive/finish"&&req.method==="POST"){
