@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v19c">
+<meta name="app-version" content="v19d">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -326,7 +326,7 @@ h1{background:linear-gradient(180deg,#fff7e0,#f2b441);-webkit-background-clip:te
     <div class="err" id="err" hidden></div>
   </section>
   <div id="reveal" hidden></div>
-  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v19c</span></footer>
+  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v19d</span></footer>
   <p class="seo">Atspėk dainą yra nemokamas lietuvių muzikos žaidimas. Klausykis trumpo dainos klipo, atspėk pavadinimą, žaisk dienos dainą, viršelių režimą arba su draugais.</p>
 </main>
 <aside class="lb" id="lb"><h3>Lyderiai</h3><div class="lbtabs"><button id="lbDay" class="on">Šiandien</button><button id="lbAll">Viso</button></div><ol id="lbList"></ol><input type="text" id="lbNick" maxlength="16" placeholder="Slapyvardis (spausk, kad pakeistum)" autocomplete="off" readonly><button class="lbbtn" id="lbNickBtn">Keisti slapyvardį</button><p class="lbhint" id="lbHint"></p></aside>
@@ -402,9 +402,15 @@ window.fetch=async(u,o)=>{
   const s=typeof u==="string"?u:"";
   try{
     if(s.startsWith("/api/artistsearch")){ // atlikėjų paieška
-      try{const r=await of(u,o);if(r.ok){const d=await r.clone().json();if(Array.isArray(d)&&d.length)return r}}catch(e){}
+      let sl=[];try{const r=await of(u,o);if(r.ok){const d=await r.json();if(Array.isArray(d))sl=d}}catch(e){}
       const qv=new URL(s,location.href).searchParams.get("q")||"";
-      const d=await jsonp("/search/artist?limit=6&q="+enc(qv));return J(((d&&d.data)||[]).map(a=>({id:a.id,name:a.name,picture:a.picture_small})));
+      let jl=[];try{const d=await jsonp("/search/artist?limit=6&q="+enc(qv));jl=((d&&d.data)||[]).map(a=>({id:a.id,name:a.name,picture:a.picture_small}))}catch(e){}
+      // serverio (pradinių atlikėjų) sąrašas gauna nuotraukas iš naršyklės paieškos, o naršyklės rezultatai papildo sąrašą
+      const pm={};jl.forEach(a=>{pm[norm(a.name)]=a.picture});
+      const out=sl.map(a=>({...a,picture:a.picture||pm[norm(a.name)]||""}));
+      for(const n of out)if(!n.picture){try{const a=await findArtistJ(n.name);if(a&&a.pic)n.picture=a.pic}catch(e){}}
+      jl.forEach(a=>{if(!out.some(x=>norm(x.name)===norm(a.name)))out.push(a)});
+      return J(out.slice(0,8));
     }
     if(/^\/api\/artist\?/.test(s)){ // vieno atlikėjo radimas
       try{const r=await of(u,o);if(r.ok)return r}catch(e){}
@@ -455,8 +461,9 @@ let mode="clip",pre=null,spd=null,flt,daily=false,playing=false,cur=null,stage=0
 /* ----- atlikėjai ----- */
 const pics=ld("pics",{});let picBusy=false;
 const av=n=>pics[n]?`<img class="av" src="${esc(pics[n])}" alt="${esc(n[0]||"?")}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av',textContent:this.alt}))">`:`<span class="av">${esc(n[0]||"?")}</span>`;
-async function loadPics(){const need=all.filter(n=>!(n in pics));if(!need.length||picBusy)return;picBusy=true;
-  try{const r=await fetch("/api/pics?a="+encodeURIComponent(need.join("|")));if(r.ok){const j=await r.json();need.forEach(n=>{pics[n]=j[n]||""});sv("pics",pics);chips(true)}}catch(e){}picBusy=false}
+const picTried=new Set();
+async function loadPics(){const need=all.filter(n=>!pics[n]&&!picTried.has(n));if(!need.length||picBusy)return;picBusy=true;need.forEach(n=>picTried.add(n)); // tuščios (nepavykusios) nuotraukos bandomos iš naujo kiekvieną apsilankymą
+  try{const r=await fetch("/api/pics?a="+encodeURIComponent(need.join("|")));if(r.ok){const j=await r.json();need.forEach(n=>{if(j[n])pics[n]=j[n]});sv("pics",pics);chips(true)}}catch(e){}picBusy=false}
 function chips(noLoad){
   $("chips").innerHTML=all.map(n=>`<button class="chip" aria-pressed="${on.has(n)&&!daily}" data-n="${esc(n)}">${av(n)}${esc(n)}</button>`).join("");if(!noLoad)loadPics();
   $("dailyBtn").setAttribute("aria-pressed",daily);
