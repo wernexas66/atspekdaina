@@ -146,7 +146,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v22";
+const VER="v23";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----

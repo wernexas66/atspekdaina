@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v22">
+<meta name="app-version" content="v23">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -420,26 +420,63 @@ input[type=text]:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 0 3p
     <div class="err" id="err" hidden></div>
   </section>
   <div id="reveal" hidden></div>
-  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v22</span></footer>
+  <footer>Muzikos peržiūros: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a><span id="sup" hidden> · <a id="supA" target="_blank" rel="noopener"> Paremti projektą</a></span><span class="ver"> · v23</span></footer>
   <p class="seo">Atspėk dainą yra nemokamas lietuvių muzikos žaidimas. Klausykis trumpo dainos klipo, atspėk pavadinimą, žaisk dienos dainą, viršelių režimą arba su draugais.</p>
 </main>
 <aside class="lb" id="lb"><h3>Lyderiai</h3><div class="lbtabs"><button id="lbDay" class="on">Šiandien</button><button id="lbAll">Viso</button></div><ol id="lbList"></ol><input type="text" id="lbNick" maxlength="16" placeholder="Tavo slapyvardis" autocomplete="off" readonly><button class="lbbtn" id="lbNickBtn">Keisti slapyvardį</button><p class="lbhint" id="lbHint"></p></aside>
 <script>
-// v22: jei serveris negauna dainos iš Deezer (Deezer kartais blokuoja serverio adresą),
-// naršyklė pati paima dainą iš Deezer per JSONP – iš žaidėjo interneto.
+// v22/v23: jei serveris negauna duomenų iš Deezer (Deezer kartais blokuoja serverio adresą),
+// naršyklė pati kreipiasi į Deezer per JSONP – iš žaidėjo interneto: dainos, atlikėjų paieška ir naujų atlikėjų dainų sąrašai.
 (()=>{
 const of=window.fetch.bind(window);
+const enc=encodeURIComponent,sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const jsonp=u=>new Promise((ok,no)=>{const cb="dz"+Date.now().toString(36)+(Math.random()*1e6|0),sc=document.createElement("script");
   const t=setTimeout(()=>{cl();no(new Error("timeout"))},9000);function cl(){clearTimeout(t);delete window[cb];sc.remove()}
   window[cb]=d=>{cl();ok(d)};sc.onerror=()=>{cl();no(new Error("jsonp"))};
   sc.src="https://api.deezer.com"+u+(u.includes("?")?"&":"?")+"output=jsonp&callback="+cb;document.head.appendChild(sc)});
 function seeded(str){let s=0;for(const c of str)s=(s*31+c.charCodeAt(0))>>>0;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
 const J=d=>new Response(JSON.stringify(d),{status:200,headers:{"Content-Type":"application/json"}});
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const core=t=>String(t||"").toLowerCase().replace(/\(.*?\)|\[.*?\]|\s-\s.*$/g,"").normalize("NFD").replace(/[^a-z0-9]/g,"");
+let ART=null;const initial=async()=>{if(!ART){try{ART=await(await of("/api/artists")).json()}catch(e){ART=[]}}return ART};
+const namesOf=s=>(new URL(s,location.href).searchParams.get("a")||"").split("|").filter(Boolean);
+
+// ---- naujų atlikėjų dainų sąrašai, surinkti naršyklėje (saugomi localStorage) ----
+let C={};try{C=JSON.parse(localStorage.getItem("cust")||"{}")}catch(e){}
+const saveC=()=>{try{localStorage.setItem("cust",JSON.stringify(C))}catch(e){const k=Object.keys(C)[0];if(k){delete C[k];try{localStorage.setItem("cust",JSON.stringify(C))}catch(e2){}}}};
+async function findArtistJ(name){const d=await jsonp("/search/artist?limit=5&q="+enc(name)),l=(d&&d.data)||[];if(!l.length)return null;
+  const n=name.toLowerCase(),ex=l.filter(x=>String(x.name).toLowerCase()===n),a=(ex.length?ex:l).slice().sort((x,y)=>(y.nb_fan||0)-(x.nb_fan||0))[0];
+  return{id:a.id,name:a.name,pic:a.picture_small||a.picture||""}}
+const building={};
+function buildCust(name){
+  const c=C[name];if(c&&c.t&&c.t.length&&Date.now()-c.ts<6048e5)return Promise.resolve(c);
+  if(building[name])return building[name];
+  return building[name]=(async()=>{
+    const a=await findArtistJ(name);if(!a)throw new Error("nerastas");
+    const seen=new Set(),t=[];
+    const add=x=>{if(!x||!x.id||!x.artist||x.artist.id!==a.id)return;const ti=x.title_short||x.title,k=core(ti);if(!k||seen.has(k))return;seen.add(k);
+      t.push({id:x.id,title:ti,artist:x.artist.name,albumId:x.album&&x.album.id,album:x.album&&x.album.title,cover:x.album&&(x.album.cover_medium||x.album.cover)})};
+    const [top,se]=await Promise.all([jsonp("/artist/"+a.id+"/top?limit=100").catch(()=>({})),jsonp("/search?limit=100&q="+enc('artist:"'+a.name+'"')).catch(()=>({}))]);
+    ((top&&top.data)||[]).forEach(add);((se&&se.data)||[]).forEach(add);
+    if(!t.length)throw new Error("nėra dainų");
+    const rec=C[name]={id:a.id,t,ts:Date.now()};saveC();
+    (async()=>{try{const al=((await jsonp("/artist/"+a.id+"/albums?limit=60")).data)||[];       // fone pridedame ir albumų dainas
+      for(const b of al.slice(0,25)){const d=await jsonp("/album/"+b.id+"/tracks?limit=100").catch(()=>({}));
+        ((d&&d.data)||[]).forEach(x=>{x.album=x.album||{id:b.id,title:b.title,cover_medium:b.cover_medium};add(x)});await sleep(300)}
+      rec.t=t;saveC()}catch(e){}})();
+    return rec})().finally(()=>{delete building[name]})}
+async function poolFor(names,o){
+  let base={t:[],a:[]};try{const r=await of("/api/pool?a="+enc(names.join("|")),o);if(r.ok)base=await r.json()}catch(e){}
+  const ini=await initial(),ts=new Set(base.t||[]),as=new Set(base.a||[]);
+  await Promise.all(names.filter(n=>!ini.includes(n)).map(async n=>{try{const c=await buildCust(n);c.t.forEach(x=>{ts.add(x.id);if(x.albumId)as.add(x.albumId)})}catch(e){}}));
+  return{t:[...ts],a:[...as]}}
+
+// ---- dainos paėmimas naršyklėje ----
 async function fallback(url){
   const q=new URL(url,location.href).searchParams,daily=q.get("daily")==="1",yr=q.get("year")==="1",id=q.get("id"),opts=q.get("opts")==="1";
-  let names=(q.get("a")||"").split("|").filter(Boolean);
-  if(daily||!names.length){try{names=await(await of("/api/artists")).json()}catch(e){}}
-  const pl=await(await of("/api/pool?a="+encodeURIComponent(names.join("|")))).json();
+  let names=namesOf(url);
+  if(daily||!names.length)names=await initial();
+  const pl=await poolFor(names);
   let ids=(pl.t||[]).slice().sort((a,b)=>a-b);if(!ids.length)throw 0;
   const day=new Date().toLocaleDateString("sv",{timeZone:"Europe/Vilnius"}),rnd=daily?seeded(day):Math.random;
   const ex=new Set((q.get("ex")||"").split(",").filter(Boolean));
@@ -449,14 +486,48 @@ async function fallback(url){
     const artist=(f.artist&&f.artist.name)||names[0];let o;
     if(opts){const pool=names.filter(n=>n.toLowerCase()!==artist.toLowerCase());o=[];while(o.length<3&&pool.length)o.push(pool.splice(Math.random()*pool.length|0,1)[0]);o.push(artist);o.sort(()=>Math.random()-.5)}
     return{opts:o,year:y,id:f.id,title:f.title_short||f.title,artist,cover:f.album&&(f.album.cover_medium||f.album.cover),coverBig:f.album&&(f.album.cover_big||f.album.cover_xl),album:f.album&&f.album.title,albumId:f.album&&f.album.id,preview:f.preview,start:rnd()*14}};
-  if(id&&i<0){const r=await tryOne(id);if(r)return r}
+  if(id&&i<0){const r=await tryOne(id).catch(()=>null);if(r)return r}
   if(i<0)i=Math.floor(rnd()*ids.length);
   for(let k=0;k<10;k++,i=(i+1)%ids.length){const r=await tryOne(ids[i]).catch(()=>null);if(r)return r}
   throw 0;
 }
+
 window.fetch=async(u,o)=>{
   const s=typeof u==="string"?u:"";
+  try{
+    if(s.startsWith("/api/artistsearch")){ // atlikėjų paieška
+      try{const r=await of(u,o);if(r.ok){const d=await r.clone().json();if(Array.isArray(d)&&d.length)return r}}catch(e){}
+      const qv=new URL(s,location.href).searchParams.get("q")||"";
+      const d=await jsonp("/search/artist?limit=6&q="+enc(qv));return J(((d&&d.data)||[]).map(a=>({id:a.id,name:a.name,picture:a.picture_small})));
+    }
+    if(/^\/api\/artist\?/.test(s)){ // vieno atlikėjo radimas
+      try{const r=await of(u,o);if(r.ok)return r}catch(e){}
+      const n=new URL(s,location.href).searchParams.get("name")||"",a=await findArtistJ(n);
+      if(!a)return new Response(JSON.stringify({error:"Atlikėjas nerastas"}),{status:404,headers:{"Content-Type":"application/json"}});
+      buildCust(a.name).catch(()=>{});return J({id:a.id,name:a.name,pic:a.pic});
+    }
+    if(s.startsWith("/api/pool"))return J(await poolFor(namesOf(s),o));
+    if(s.startsWith("/api/search")){ // dainų / albumų automatinis užpildymas
+      const q=new URL(s,location.href).searchParams,album=q.get("album")==="1",v=norm(q.get("q")),names=namesOf(s);
+      let out=[];try{const r=await of(u,o);if(r.ok){const d=await r.json();if(Array.isArray(d))out=d}}catch(e){}
+      if(v.length>=2&&q.get("daily")!=="1"){const seen=new Set(out.map(x=>String(x.id)));
+        for(const n of names){const c=C[n];if(!c)continue;for(const t of c.t){
+          if(album){if(!t.albumId||seen.has(String(t.albumId)))continue;if(norm(t.album+" "+t.artist).includes(v)){seen.add(String(t.albumId));out.push({id:t.albumId,title:t.album,artist:t.artist,cover:t.cover})}}
+          else if(!seen.has(String(t.id))&&norm(t.title+" "+t.artist).includes(v)){seen.add(String(t.id));out.push({id:t.id,title:t.title,artist:t.artist,albumId:t.albumId,album:t.album,cover:t.cover})}
+          if(out.length>=8)break}}}
+      return J(out.slice(0,8));
+    }
+    if(s.startsWith("/api/pics")){ // atlikėjų nuotraukos
+      let o2={};try{const r=await of(u,o);if(r.ok)o2=await r.json()}catch(e){}
+      const miss=namesOf(s).filter(n=>!o2[n]).slice(0,24);
+      for(let i=0;i<miss.length;i+=4)await Promise.all(miss.slice(i,i+4).map(async n=>{try{const a=await findArtistJ(n);if(a&&a.pic)o2[n]=a.pic}catch(e){}}));
+      return J(o2);
+    }
+  }catch(e){}
   if(!s.startsWith("/api/round")||s.includes("mode=cover"))return of(u,o);
+  // raundas: jei yra naujų atlikėjų, dainą renkame naršyklėje; kitu atveju bandome serverį, o nepavykus – naršyklę
+  try{const ini=await initial(),nm=namesOf(s);
+    if(nm.some(n=>!ini.includes(n))&&!s.includes("daily=1")){try{return J(await fallback(s))}catch(e){}}}catch(e){}
   let r;try{r=await of(u,o);if(r.ok){const d=await r.clone().json();if(d&&!d.error)return r}}catch(e){}
   try{return J(await fallback(s))}catch(e){return r||J({error:"Nepavyko rasti dainos"})}
 };
