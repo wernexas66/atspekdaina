@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v20b">
+<meta name="app-version" content="v21">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -412,41 +412,88 @@ button,.chip,input{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 @media (max-width:360px){html:not([data-theme=light]) .corners .chip{padding:7px 8px;font-size:.74rem}}
 
 /* Nardymas */
-#dive{position:fixed;inset:0;z-index:70;display:none;overflow:hidden;color:#eaf8ff;background:linear-gradient(180deg,var(--c1,#0e6a86),var(--c2,#06324a));transition:background 1.2s}
+#dive{position:fixed;inset:0;z-index:70;display:none;overflow:hidden;color:#eaf8ff;background:linear-gradient(180deg,var(--c1,#0e6a86),var(--c2,#06324a));transition:background 1.4s}
 #dive.open{display:block}
 #dive canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#dive .dx{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:3;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;backdrop-filter:blur(6px)}
-#dive .dg{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));bottom:max(14px,env(safe-area-inset-bottom));width:70px;z-index:2}
+#dive .dvdark{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(0,0,12,calc(var(--dk,0)*.55)),rgba(0,0,12,var(--dk,0)));transition:background 1.6s}
+#dive .dvdark.pulse{animation:dvp 1.8s ease-out}
+@keyframes dvp{0%{box-shadow:inset 0 0 0 0 rgba(0,0,10,0)}18%{box-shadow:inset 0 0 0 60vmax rgba(0,0,10,.82)}100%{box-shadow:inset 0 0 0 60vmax rgba(0,0,10,0)}}
+#dive .dtop{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;align-items:flex-start;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));pointer-events:none}
+#dive .dtop>*{pointer-events:auto}
+#dive .dep{font-family:var(--disp,inherit);font-weight:800;font-size:1.6rem;line-height:1;text-shadow:0 0 16px rgba(39,232,216,.6);position:relative}
+#dive .dep small{display:block;font-size:.68rem;font-weight:500;opacity:.7;font-family:inherit;margin-top:3px}
+#dive .gp{position:absolute;left:0;top:100%;margin-top:18px;font-size:1.05rem;color:var(--amber,#ffd43b);opacity:0;white-space:nowrap;text-shadow:0 0 12px rgba(255,212,59,.7)}
+#dive .gp.go{animation:gp 1.8s ease-out}
+@keyframes gp{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+#dive .prog{display:flex;gap:6px;margin-top:6px}
+#dive .prog i{width:15px;height:15px;border-radius:5px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);transition:background .5s,box-shadow .5s,transform .5s}
+#dive .prog i.now{border-color:var(--cyan,#27e8d8);box-shadow:0 0 10px rgba(39,232,216,.6)}
+#dive .prog i.t0{background:#8ecae6}#dive .prog i.t1{background:#4cc9f0}#dive .prog i.t2{background:#43e6b0}#dive .prog i.t3{background:#ffd43b}#dive .prog i.t4{background:#ff8a3d}#dive .prog i.t5{background:#ff2d95;box-shadow:0 0 12px #ff2d95}#dive .prog i.t9{background:#0b1020}
+#dive .dctl{display:flex;gap:8px}
+#dive .dctl button{border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.28);color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#dive .dctl #dvMu{padding:8px 12px;min-width:40px}
+#dive .dctl #dvMu.off{opacity:.55;text-decoration:line-through}
+#dive .dg{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(66px + env(safe-area-inset-top));bottom:max(14px,env(safe-area-inset-bottom));width:70px;z-index:2}
 #dive .dg i{position:absolute;left:34px;top:0;bottom:0;width:2px;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.12))}
 #dive .dg b{position:absolute;left:42px;font-size:.66rem;font-weight:500;opacity:.55;transform:translateY(-50%);white-space:nowrap}
 #dive .dg b::before{content:"";position:absolute;left:-12px;top:50%;width:8px;height:1px;background:rgba(255,255,255,.6)}
-#dive .cap{position:absolute;left:12px;top:0;width:46px;transition:top 1.6s cubic-bezier(.45,.05,.25,1);filter:drop-shadow(0 0 14px rgba(255,45,149,.75))}
+#dive .cap{position:absolute;left:12px;top:0;width:46px;transition:top 2.4s cubic-bezier(.5,.02,.2,1);filter:drop-shadow(0 0 14px rgba(255,45,149,.75))}
+#dive .cap.sink svg{animation:capw 2.4s ease-in-out}
+@keyframes capw{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}50%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
 #dive .cap::after{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:60px;transform:translateX(-50%);background:linear-gradient(transparent,rgba(255,255,255,.35))}
-#dive .dep{position:absolute;left:0;top:calc(10px + env(safe-area-inset-top));z-index:3;padding-left:max(14px,env(safe-area-inset-left));font-family:var(--disp,inherit);font-weight:800;font-size:1.6rem;text-shadow:0 0 16px rgba(39,232,216,.6)}
-#dive .dep small{display:block;font-size:.7rem;font-weight:500;opacity:.7;font-family:inherit;letter-spacing:.02em}
-#dive .main{position:absolute;left:calc(86px + env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));bottom:14px;z-index:2;overflow:auto;display:flex;flex-direction:column;align-items:center}
-#dive .dcard{width:100%;max-width:560px;margin:auto 0;background:rgba(8,12,40,.55);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:20px 18px;backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,0,0,.35)}
-#dive h2{margin:0 0 6px;font-family:var(--disp,inherit);font-size:1.15rem;line-height:1.25}
+#dive .main{position:absolute;left:calc(88px + env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));bottom:14px;z-index:2;overflow:auto;display:flex;flex-direction:column;align-items:center;scrollbar-width:thin}
+#dive .dcard{width:100%;max-width:580px;margin:auto 0;background:linear-gradient(180deg,rgba(14,22,60,.62),rgba(6,10,34,.66));border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:20px 18px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 14px 44px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);animation:cin .5s cubic-bezier(.2,1.2,.3,1)}
+@keyframes cin{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+#dive h2{margin:0 0 6px;font-family:var(--disp,inherit);font-size:1.15rem;line-height:1.3}
+#dive h3{margin:20px 0 6px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65;font-weight:600}
 #dive p{margin:6px 0;line-height:1.45;opacity:.92}
 #dive .step{font-size:.8rem;opacity:.7;margin-bottom:8px}
-#dive .tm{height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:12px 0}
-#dive .tm i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,var(--cyan,#27e8d8),var(--amber,#ffd43b),var(--pink,#ff2d95))}
-#dive input{width:100%;box-sizing:border-box;padding:14px 16px;font-size:16px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;font-family:inherit;outline:none}
+#dive .qcov{display:block;width:132px;height:132px;border-radius:16px;margin:4px auto 12px;object-fit:cover;box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.2)}
+#dive .tmw{display:flex;align-items:center;gap:12px;margin:12px 0}
+#dive .ring{position:relative;width:56px;height:56px;flex:none}
+#dive .ring svg{width:56px;height:56px;transform:rotate(-90deg)}
+#dive .ring circle{fill:none;stroke-width:5}
+#dive .ring .bg{stroke:rgba(255,255,255,.14)}
+#dive .ring .fg{stroke:var(--cyan,#27e8d8);stroke-linecap:round;transition:stroke .3s}
+#dive .ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--disp,inherit);font-size:1.15rem}
+#dive .tmw.low .ring .fg{stroke:var(--pink,#ff2d95)}
+#dive .tmw.low .ring{animation:rp .6s ease-in-out infinite}
+@keyframes rp{50%{transform:scale(1.1)}}
+#dive .tmw span{font-size:.92rem;opacity:.85}
+#dive input{width:100%;box-sizing:border-box;padding:15px 16px;font-size:16px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.38);color:#fff;font-family:inherit;outline:none}
 #dive input:focus{border-color:var(--cyan,#27e8d8);box-shadow:0 0 0 3px rgba(39,232,216,.25)}
-#dive .sg{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-#dive .sg button,#dive .btn{font:inherit;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
-#dive .sg button small{opacity:.65;margin-left:6px}
-#dive .btn{text-align:center;font-weight:700;margin-top:10px;width:100%;min-height:48px;background:linear-gradient(120deg,var(--pink,#ff2d95),#ff7ac0);border:0;box-shadow:0 0 18px rgba(255,45,149,.4)}
+#dive .dnote{min-height:2.7em;margin:8px 2px 0;font-size:.92rem;line-height:1.35;color:var(--amber,#ffd43b)}
+#dive .dnote small{opacity:.8;color:#dff}
+#dive .btn{font:inherit;text-align:center;padding:12px 14px;border-radius:14px;border:0;color:#fff;cursor:pointer;font-weight:700;margin-top:10px;width:100%;min-height:48px;background:linear-gradient(120deg,var(--pink,#ff2d95),#ff7ac0);box-shadow:0 0 18px rgba(255,45,149,.4);transition:transform .12s}
+#dive .btn:active{transform:scale(.97)}
 #dive .btn.alt{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);box-shadow:none}
-#dive .gain{font-family:var(--disp,inherit);font-size:2.2rem;font-weight:800;color:var(--amber,#ffd43b);text-shadow:0 0 18px rgba(255,212,59,.5)}
+#dive .btn.cy{background:linear-gradient(120deg,var(--cyan,#27e8d8),#9ff5ec);color:#06222a;box-shadow:0 0 18px rgba(39,232,216,.4)}
+#dive .tier{font-family:var(--disp,inherit);font-size:1.5rem;font-weight:800;margin-bottom:2px;display:flex;align-items:center;gap:10px}
+#dive .tier.mute{color:rgba(255,255,255,.55)}
+#dive .t0c{color:#8ecae6}#dive .t1c{color:#4cc9f0}#dive .t2c{color:#43e6b0}#dive .t3c{color:#ffd43b}#dive .t4c{color:#ff8a3d}#dive .t5c{color:#ff2d95;text-shadow:0 0 16px rgba(255,45,149,.7)}
+#dive .gain{font-family:var(--disp,inherit);font-size:2.3rem;font-weight:800;color:var(--amber,#ffd43b);text-shadow:0 0 18px rgba(255,212,59,.5);line-height:1.1}
+#dive .big{font-family:var(--disp,inherit);font-size:2.6rem;font-weight:800;line-height:1.05}
+#dive .chart{width:100%;height:auto;display:block}
+#dive .band{display:flex;gap:10px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.1);font-size:.9rem;opacity:.65;border-radius:8px}
+#dive .band.me{opacity:1;background:rgba(255,255,255,.08);font-weight:700}
+#dive .band em{font-style:normal;width:3.5em;flex:none;opacity:.8}
+#dive .band span{flex:1}
+#dive details{border-bottom:1px solid rgba(255,255,255,.12);padding:9px 2px}
+#dive summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1.4em 1fr auto;gap:2px 8px;align-items:center}
+#dive summary::-webkit-details-marker{display:none}
+#dive summary .q{grid-column:2/4;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;opacity:.6}
+#dive summary .n{opacity:.6;font-size:.85rem}
+#dive summary .a{font-weight:700}
+#dive summary .g{font-weight:700;font-variant-numeric:tabular-nums}
+#dive details p{font-size:.86rem;opacity:.78;margin:6px 0 2px 2em}
+#dive .stat{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;opacity:.85}
+#dive .stat b{color:var(--cyan,#27e8d8)}
 #dive .lb2{margin:8px 0 0;padding:0;list-style:none;font-size:.9rem}
 #dive .lb2 li{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.12)}
 #dive .lb2 li.me{color:var(--cyan,#27e8d8);font-weight:700}
-#dive .dnote{min-height:2.6em;margin:8px 2px 0;font-size:.9rem;line-height:1.35;color:var(--amber,#ffd43b)}
-#dive .dnote small{opacity:.75;color:#dff}
-#dive .tier{font-family:var(--disp,inherit);font-size:1.1rem;font-weight:800;color:var(--cyan,#27e8d8);margin-bottom:2px}
-#dive .tier.mute{color:rgba(255,255,255,.55)}
-@media (prefers-reduced-motion:reduce){#dive .cap,#dive{transition:none}}
+@media (max-width:560px){#dive .dtop{flex-wrap:wrap}#dive .prog{order:3;width:100%;justify-content:center;margin-top:8px}#dive .dg{top:calc(92px + env(safe-area-inset-top))}#dive .main{top:calc(94px + env(safe-area-inset-top))}}
+@media (max-width:420px){#dive .prog i{width:12px;height:12px}#dive .dep{font-size:1.35rem}#dive .dctl button{padding:7px 10px}}
+@media (prefers-reduced-motion:reduce){#dive .cap,#dive{transition:none}#dive .cap.sink svg,#dive .dcard{animation:none}}
 </style>
 </head>
 <body>
@@ -454,8 +501,8 @@ button,.chip,input{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 <canvas id="wave" aria-hidden="true"></canvas>
 <div id="dive" role="dialog" aria-modal="true" aria-label="Nardymas">
 <canvas id="dvc"></canvas>
-<button class="dx" id="dvX">Uždaryti</button>
-<div class="dep"><span id="dvD">0</span> m<small>gylis</small></div>
+<div class="dvdark" id="dvDark"></div>
+<div class="dtop"><div class="dep"><span id="dvD">0</span> m<small>gylis</small><div class="gp" id="dvGp"></div></div><div class="prog" id="dvP" aria-label="Klausimai"></div><div class="dctl"><button id="dvMu" aria-label="Muzika įjungta" title="Muzika">♪</button><button id="dvX">Uždaryti</button></div></div>
 <div class="dg" id="dvG"><i></i><div class="cap" id="dvCap"><svg viewBox="0 0 46 70" width="46" height="70" aria-hidden="true"><defs><linearGradient id="dgc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8ac4"/><stop offset="1" stop-color="#ff2d95"/></linearGradient></defs><rect x="6" y="4" width="34" height="52" rx="17" fill="url(#dgc)" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><circle cx="23" cy="24" r="9" fill="#082a3a" stroke="#27e8d8" stroke-width="2.5"/><circle cx="20" cy="21" r="2.6" fill="#fff" opacity=".7"/><path d="M14 56l-6 10 11-4zM32 56l6 10-11-4z" fill="#ffd43b"/><circle cx="23" cy="64" r="3" fill="#27e8d8" opacity=".8"/></svg></div></div>
 <div class="main" id="dvM"></div>
 </div>
@@ -1174,66 +1221,107 @@ const sp=window.setPlaying;if(typeof setPlaying==="function"){const o=setPlaying
 setInterval(()=>{if(typeof playing!=="undefined"&&playing)kick()},400);
 })();
 
-// Nardymas: kasdienis žaidimas – kuo rečiau kiti žaidėjai taip atsako, tuo giliau nusileidi. Jūroje plaukioja atlikėjai.
+// Nardymas: kasdienis žaidimas – kuo rečiau klausoma / kuo rečiau kiti taip atsako, tuo giliau nusileidi. Jūroje plaukioja lietuvių atlikėjai.
 (()=>{
 const D=document.getElementById("dive");if(!D)return;
-const MAXD=1800,M=document.getElementById("dvM"),cap=document.getElementById("dvCap"),G=document.getElementById("dvG"),DV=document.getElementById("dvD"),cv=document.getElementById("dvc"),g=cv.getContext("2d");
-let st=null,depth=0,shown=0,tmr=0,cdn=0,raf=0,bub=[],busy=false,sw=[],T0=0;
+const MAXD=1800,M=document.getElementById("dvM"),cap=document.getElementById("dvCap"),G=document.getElementById("dvG"),DV=document.getElementById("dvD"),cv=document.getElementById("dvc"),g=cv.getContext("2d"),PR=document.getElementById("dvP"),GP=document.getElementById("dvGp"),DK=document.getElementById("dvDark"),MU=document.getElementById("dvMu");
+const TN=["Planktonas","Sardinė","Menkė","Tunas","Banginis","Krakenas"],TE=["🫧","🐟","🐠","🦈","🐋","🦑"],BANDS=[0,451,801,1101,1401,1701];
+const MORE=["Jurga","SKAMP","Katarsis","Naktinės personos","Ieva Zasimauskaitė","Donatas Montvydas","Vytautas Kernagis","Mantas Jankavičius","Ten Walls","Alanas Chošnau","Jurgis Didžiulis","Saulius Prūsaitis","Silvester Belt","Vilija Matačiūnaitė","Merūnas Vitulskis","Mindaugas Stasiulis","Sasha Song","Rokas Yan","Girmantė Vaitkutė","Aistė Smilgevičiūtė","Linas Adomaitis","The Roop","Andrius Pojavis","Gabrielė Vilkickytė","Liepa","Miglė Siliūnaitė","Pienas","Alina Orlova","Lilas ir Innomine","Mia"];
+let st=null,depth=0,shown=0,tmr=0,cdn=0,raf=0,busy=false,sw=[],fish=[],bub=[],trail=[],cam=0,lastCam=0,tiers=[],cur=-1,swLoad=false,rays=[];
 const tok=()=>prof.tok,fmt=n=>Math.round(n).toLocaleString("lt-LT");
 const api=async(u,o)=>{const r=await fetch(u,o);return r.json()},post=(u,b)=>api(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 function ticks(){G.querySelectorAll("b").forEach(x=>x.remove());const H=G.clientHeight-70;for(let m=0;m<=MAXD;m+=300){const b=document.createElement("b");b.textContent=m+" m";b.style.top=(35+m/MAXD*H)+"px";G.appendChild(b)}}
-function mix(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t))}
-function bg(){const t=Math.min(1,depth/MAXD),c1=mix([14,106,134],[26,6,60],t),c2=mix([6,50,74],[6,2,18],t);D.style.setProperty("--c1","rgb("+c1+")");D.style.setProperty("--c2","rgb("+c2+")")}
-function moveCap(){const H=G.clientHeight-70;cap.style.top=Math.min(1,depth/MAXD)*H+"px";bg();
-  cancelAnimationFrame(cdn);const from=shown,to=depth,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1600),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;DV.textContent=fmt(shown);if(k<1)cdn=requestAnimationFrame(f)})(t0)}
-function size(){cv.width=D.clientWidth;cv.height=D.clientHeight;ticks();moveCap()}
-// ---- plaukiojantys atlikėjai: žmogaus figūra su atlikėjo veidu ----
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+function bg(){const t=Math.min(1,depth/MAXD),c1=mix([14,120,150],[26,6,60],t),c2=mix([6,56,86],[6,2,18],t);D.style.setProperty("--c1","rgb("+c1+")");D.style.setProperty("--c2","rgb("+c2+")");D.style.setProperty("--dk",(.1+.3*t).toFixed(2));music.depth(t)}
+function moveCap(gain){const H=G.clientHeight-70;cap.style.top=Math.min(1,depth/MAXD)*H+"px";bg();
+  if(gain>0&&!calm()){cap.classList.remove("sink");void cap.offsetWidth;cap.classList.add("sink");setTimeout(()=>cap.classList.remove("sink"),2500);GP.textContent="+"+fmt(gain)+" m";GP.classList.remove("go");void GP.offsetWidth;GP.classList.add("go")}
+  cancelAnimationFrame(cdn);const from=shown,to=depth,t0=performance.now(),DUR=2400;(function f(t){const k=Math.min(1,(t-t0)/DUR),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;DV.textContent=fmt(shown);if(k<1)cdn=requestAnimationFrame(f)})(t0)}
+function size(){const dp=Math.min(2,devicePixelRatio||1);cv.width=D.clientWidth*dp;cv.height=D.clientHeight*dp;cv.__dp=dp;ticks();moveCap(0);rays=Array.from({length:7},(_,i)=>({x:(i+.5)/7,w:.04+Math.random()*.07,ph:Math.random()*9}))}
+function hud(){PR.innerHTML=st.prompts.map((p,i)=>`<i class="${tiers[i]!==undefined?"t"+(tiers[i]<0?9:tiers[i]):""} ${i===cur?"now":""}"></i>`).join("")}
+// ---- ambientinė muzika (be įrašų, generuojama naršyklėje) ----
+const music=(()=>{let ac=null,lp,mg,tm=0,i=0,on=false,muted=false,dep=0;try{muted=localStorage.getItem("dvmute")==="1"}catch(e){}
+  const CH=[[110,164.8,220,277.2],[87.3,130.8,174.6,220],[98,146.8,196,247],[82.4,123.5,164.8,207.7]];
+  function init(){if(ac)return true;const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;ac=new A();mg=ac.createGain();mg.gain.value=0;lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1600;lp.Q.value=.6;lp.connect(mg);mg.connect(ac.destination);
+    const len=ac.sampleRate*3,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let b=0;for(let k=0;k<len;k++){b=(b+.02*(Math.random()*2-1))/1.02;d[k]=b*3.2}
+    const ns=ac.createBufferSource();ns.buffer=buf;ns.loop=true;const ng=ac.createGain();ng.gain.value=.18;const lf=ac.createOscillator(),lg=ac.createGain();lf.frequency.value=.09;lg.gain.value=.1;lf.connect(lg);lg.connect(ng.gain);lf.start();ns.connect(ng);ng.connect(lp);ns.start();return true}
+  function chord(){if(!ac||!on)return;const c=CH[i++%CH.length],t=ac.currentTime;c.forEach((f,k)=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=k%2?"triangle":"sine";o.frequency.value=f*(1+(Math.random()-.5)*.004);gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.11,t+2.6);gg.gain.linearRampToValueAtTime(0,t+7.4);o.connect(gg);gg.connect(lp);o.start(t);o.stop(t+7.6)});
+    if(Math.random()<.6){const o=ac.createOscillator(),gg=ac.createGain(),f=c[2]*2*(Math.random()<.5?1:1.5);o.type="sine";o.frequency.value=f;const t2=t+1.5+Math.random()*3;gg.gain.setValueAtTime(0,t2);gg.gain.linearRampToValueAtTime(.045,t2+.05);gg.gain.exponentialRampToValueAtTime(.0005,t2+2.4);o.connect(gg);gg.connect(lp);o.start(t2);o.stop(t2+2.5)}}
+  function vol(){if(!ac)return;mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.linearRampToValueAtTime(on&&!muted?.5:0,ac.currentTime+1.2)}
+  const api={start(){on=true;if(muted||!init())return;ac.resume&&ac.resume();vol();clearInterval(tm);chord();tm=setInterval(chord,5200);api.depth(dep)},stop(){on=false;clearInterval(tm);vol();setTimeout(()=>{if(!on&&ac&&ac.suspend)ac.suspend()},1500)},
+    depth(t){dep=t;if(lp)lp.frequency.setTargetAtTime(1700-1250*t,ac.currentTime,.8)},
+    toggle(){muted=!muted;try{localStorage.setItem("dvmute",muted?"1":"0")}catch(e){}if(!muted&&on){api.start()}else vol();return muted},get muted(){return muted}};return api})();
+function muBtn(){MU.classList.toggle("off",music.muted);MU.setAttribute("aria-label",music.muted?"Muzika išjungta":"Muzika įjungta")}
+MU.onclick=()=>{music.toggle();muBtn()};
+// ---- plaukiojantys atlikėjai: žmogaus figūra su atlikėjo veidu + žuvys ----
+const hasPic=o=>o.img&&o.img.complete&&o.img.naturalWidth>0;
+function mkSw(n,u,i){const img=new Image();img.referrerPolicy="no-referrer";img.src=u;const s=.7+Math.random()*.8;return{n,img,s,z:.35+s*.45,x:Math.random()*1.2-.1,y:Math.random(),v:(.00022+Math.random()*.00035)*(Math.random()<.5?-1:1)*(1.2-s*.4),ph:Math.random()*9,h:(i*47)%360,life:0}}
 async function loadSwimmers(){
-  let names=[];try{names=await api("/api/artists")}catch(e){}
-  let ph={};try{ph=await api("/api/pics?a="+encodeURIComponent(names.join("|")))}catch(e){}
-  const known=(()=>{try{return JSON.parse(localStorage.getItem("pics")||"{}")}catch(e){return{}}})();
-  sw=names.map((n,i)=>{const img=new Image();img.referrerPolicy="no-referrer";const u=ph[n]||known[n];if(u){img.src=u}
-    const s=.75+Math.random()*.75;return{n,img,s,x:Math.random()*cv.width,y:cv.height*(.12+.8*((i*.618)%1)),v:(.25+Math.random()*.5)*(Math.random()<.5?-1:1)*(1.2-s*.4),ph:Math.random()*9,h:(i*47)%360}})}
-function swimmer(o,t){
-  const d=o.v>0?1:-1,s=o.s,x=o.x,y=o.y+Math.sin(t*1.2+o.ph)*6,r=21*s,hx=x+d*34*s,hy=y-2*s;
-  g.save();g.globalAlpha=.4+.35*(s-.7);g.lineCap="round";g.strokeStyle="hsl("+o.h+",55%,38%)";
-  g.lineWidth=16*s;g.beginPath();g.moveTo(x+d*18*s,y+3*s);g.lineTo(x-d*14*s,y+8*s);g.stroke();            // liemuo
+  if(swLoad)return;swLoad=true;let names=[];try{names=await api("/api/artists")}catch(e){}
+  const all=[...new Set([...names,...MORE])],known=(()=>{try{return JSON.parse(localStorage.getItem("pics")||"{}")}catch(e){return{}}})(),ph={};
+  for(let i=0;i<all.length;i+=20){try{Object.assign(ph,await api("/api/pics?a="+encodeURIComponent(all.slice(i,i+20).join("|"))))}catch(e){}}
+  const ok=all.filter(n=>ph[n]||known[n]).map(n=>[n,ph[n]||known[n]]);
+  swPool=ok;sw=ok.slice(0,9).map(([n,u],i)=>mkSw(n,u,i));swNext=9}
+let swPool=[],swNext=0;
+function rotate(o){ // atlikėjas išplaukia – į jo vietą atplaukia kitas iš sąrašo
+  if(swPool.length>sw.length){const [n,u]=swPool[swNext++%swPool.length];if(!sw.some(x=>x.n===n)){const k=sw.indexOf(o),nw=mkSw(n,u,swNext);nw.x=o.v>0?-.08:1.08;nw.v=Math.abs(nw.v)*(o.v>0?1:-1);nw.y=Math.random();if(k>=0)sw[k]=nw;return}}
+  o.x=o.v>0?-.08:1.08;o.y=Math.random()}
+function initFish(){fish=Array.from({length:16},(_,i)=>({x:Math.random(),y:Math.random(),s:.5+Math.random()*1.1,z:.2+Math.random()*.6,v:(.0004+Math.random()*.0009)*(Math.random()<.5?-1:1),ph:Math.random()*9,sch:Math.random()<.35}))}
+function drawFish(f,W,H,t,cm){const s=f.s*(W<600?.8:1)*10,x=f.x*W,P=H+240,y=((f.y*H-cm*f.z)%P+P)%P-120,d=f.v>0?1:-1,sw2=Math.sin(t*5+f.ph)*3;
+  g.save();g.globalAlpha=.13+.18*f.z;g.fillStyle="#bfeaff";const n=f.sch?3:1;
+  for(let k=0;k<n;k++){const ox=-d*k*s*2.6,oy=(k%2?1:-1)*k*s*.8;g.beginPath();g.ellipse(x+ox,y+oy,s*1.7,s*.78,0,0,7);g.fill();g.beginPath();g.moveTo(x+ox-d*s*1.4,y+oy);g.lineTo(x+ox-d*s*2.7,y+oy-s*.9+sw2);g.lineTo(x+ox-d*s*2.7,y+oy+s*.9+sw2);g.fill()}
+  g.restore()}
+function swimmer(o,t,W,H,cm){
+  const d=o.v>0?1:-1,s=o.s*(W<600?.72:1),x=o.x*W,P=H+300,y0=((o.y*H-cm*o.z)%P+P)%P-150,y=y0+Math.sin(t*1.2+o.ph)*6,r=21*s,hx=x+d*34*s,hy=y-2*s;
+  g.save();g.globalAlpha=.34+.36*o.z;g.lineCap="round";g.strokeStyle="hsl("+o.h+",55%,38%)";
+  g.lineWidth=16*s;g.beginPath();g.moveTo(x+d*18*s,y+3*s);g.lineTo(x-d*14*s,y+8*s);g.stroke();
   g.lineWidth=9*s;const k=Math.sin(t*6+o.ph)*11*s;
-  g.beginPath();g.moveTo(x-d*14*s,y+8*s);g.lineTo(x-d*40*s,y+8*s+k);g.stroke();                       // kojos
+  g.beginPath();g.moveTo(x-d*14*s,y+8*s);g.lineTo(x-d*40*s,y+8*s+k);g.stroke();
   g.beginPath();g.moveTo(x-d*14*s,y+8*s);g.lineTo(x-d*40*s,y+8*s-k);g.stroke();
   g.lineWidth=7*s;const a=Math.cos(t*5+o.ph)*12*s;
-  g.beginPath();g.moveTo(x+d*14*s,y+2*s);g.lineTo(x+d*38*s,y+2*s+a);g.stroke();                       // rankos
+  g.beginPath();g.moveTo(x+d*14*s,y+2*s);g.lineTo(x+d*38*s,y+2*s+a);g.stroke();
   g.beginPath();g.moveTo(x+d*14*s,y+2*s);g.lineTo(x+d*30*s,y+2*s-a);g.stroke();
-  g.beginPath();g.arc(hx,hy,r+2*s,0,7);g.fillStyle="rgba(255,255,255,.85)";g.fill();                     // veido žiedas
+  g.beginPath();g.arc(hx,hy,r+2*s,0,7);g.fillStyle="rgba(255,255,255,.85)";g.fill();
   g.save();g.beginPath();g.arc(hx,hy,r,0,7);g.clip();
-  if(o.img.complete&&o.img.naturalWidth){try{g.drawImage(o.img,hx-r,hy-r,2*r,2*r)}catch(e){}}else{g.fillStyle="hsl("+o.h+",50%,30%)";g.fillRect(hx-r,hy-r,2*r,2*r);g.fillStyle="#fff";g.font="700 "+Math.round(r)+"px sans-serif";g.textAlign="center";g.fillText(o.n[0],hx,hy+r*.35)}
+  if(hasPic(o)){try{g.drawImage(o.img,hx-r,hy-r,2*r,2*r)}catch(e){}}else{g.fillStyle="hsl("+o.h+",50%,30%)";g.fillRect(hx-r,hy-r,2*r,2*r);g.fillStyle="#fff";g.font="700 "+Math.round(r)+"px sans-serif";g.textAlign="center";g.fillText(o.n[0],hx,hy+r*.35)}
   g.restore();g.globalAlpha=.55;g.fillStyle="#d8f4ff";g.font="600 "+Math.round(10+2*s)+"px sans-serif";g.textAlign="center";g.fillText(o.n,x,y+34*s);g.restore()}
-function loop(ts){const t=ts/1000;g.clearRect(0,0,cv.width,cv.height);
-  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
-  for(const o of sw){if(!calm)o.x+=o.v;if(o.x>cv.width+90)o.x=-90;if(o.x<-90)o.x=cv.width+90;swimmer(o,calm?0:t)}
-  while(bub.length<46)bub.push({x:Math.random()*cv.width,y:cv.height+Math.random()*cv.height,r:1+Math.random()*4,v:.3+Math.random()*.9});
-  g.fillStyle="rgba(190,240,255,.28)";for(const b of bub){if(!calm){b.y-=b.v;b.x+=Math.sin(b.y/40+b.r)*.3}if(b.y<-10){b.y=cv.height+10;b.x=Math.random()*cv.width}g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}
+function loop(ts){const t=ts/1000,dp=cv.__dp||1,W=cv.width/dp,H=cv.height/dp,reduce=calm();
+  g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);
+  cam+=(shown*1.5-cam)*.12;const dc=cam-lastCam;lastCam=cam;const sp=Math.abs(dc),dt=Math.min(1,depth/MAXD),dsh=Math.min(1,shown/MAXD);
+  // šviesos spinduliai – blėsta giliau
+  if(!reduce){g.save();g.globalCompositeOperation="lighter";for(const r of rays){const a=(.09*(1-dsh*1.15))*(.6+.4*Math.sin(t*.5+r.ph));if(a<=.004)continue;const x=r.x*W+Math.sin(t*.2+r.ph)*30,w=r.w*W,top=-cam*.2;const gr=g.createLinearGradient(0,top,0,top+H*.9);gr.addColorStop(0,"rgba(180,240,255,"+a+")");gr.addColorStop(1,"rgba(180,240,255,0)");g.fillStyle=gr;g.beginPath();g.moveTo(x-w*.3,top);g.lineTo(x+w*.3,top);g.lineTo(x+w*1.6,top+H*.9);g.lineTo(x-w*1.2,top+H*.9);g.fill()}g.restore()}
+  // paviršius tolsta aukštyn
+  const sy=-cam*.55;if(sy>-60){g.fillStyle="rgba(210,245,255,.55)";g.fillRect(0,sy,W,2);const gr=g.createLinearGradient(0,sy-120,0,sy+10);gr.addColorStop(0,"rgba(190,240,255,0)");gr.addColorStop(1,"rgba(190,240,255,.35)");g.fillStyle=gr;g.fillRect(0,sy-120,W,130)}
+  for(const f of fish){if(!reduce)f.x+=f.v;if(f.x>1.12)f.x=-.1;if(f.x<-.12)f.x=1.1;drawFish(f,W,H,reduce?0:t,cam)}
+  for(const o of sw){if(!reduce)o.x+=o.v*(1+sp*.02);if(o.x>1.1||o.x<-.1)rotate(o);swimmer(o,reduce?0:t,W,H,cam)}
+  // burbulai: kai leidžiamės – greitai kyla aukštyn
+  while(bub.length<50)bub.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*4,v:.3+Math.random()*.9,z:.4+Math.random()*.6});
+  g.fillStyle="rgba(190,240,255,.28)";g.strokeStyle="rgba(220,250,255,.3)";
+  for(const b of bub){if(!reduce){b.y-=b.v+dc*b.z;b.x+=Math.sin(b.y/40+b.r)*.3}if(b.y<-10){b.y=H+10;b.x=Math.random()*W}if(b.y>H+14&&dc>0){b.y=-6}g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}
+  // kapsulės burbulų pėdsakas
+  if(cap.classList.contains("sink")&&!reduce){const rc=cap.getBoundingClientRect(),dr=D.getBoundingClientRect();if(trail.length<90)for(let k=0;k<2;k++)trail.push({x:rc.left-dr.left+23+(Math.random()-.5)*20,y:rc.top-dr.top+8,r:1.5+Math.random()*3.5,l:1,vx:(Math.random()-.5)*.5})}
+  g.fillStyle="rgba(255,255,255,.55)";for(let k=trail.length-1;k>=0;k--){const b=trail[k];b.y-=1.3+sp*.1;b.x+=b.vx;b.l-=.016;if(b.l<=0){trail.splice(k,1);continue}g.globalAlpha=b.l*.7;g.beginPath();g.arc(b.x,b.y,b.r*b.l+.5,0,7);g.fill()}g.globalAlpha=1;
   raf=D.classList.contains("open")?requestAnimationFrame(loop):0}
-function close(){D.classList.remove("open");clearInterval(tmr);cancelAnimationFrame(raf);raf=0;document.body.style.overflow=""}
+function close(){D.classList.remove("open");clearInterval(tmr);cancelAnimationFrame(raf);cancelAnimationFrame(cdn);raf=0;music.stop();document.body.style.overflow=""}
 document.getElementById("dvX").onclick=close;
 addEventListener("keydown",e=>{if(e.key==="Escape"&&D.classList.contains("open"))close()});
 addEventListener("resize",()=>{if(D.classList.contains("open"))size()});
 async function open(){
-  D.classList.add("open");document.body.style.overflow="hidden";depth=0;shown=0;DV.textContent="0";size();
+  D.classList.add("open");document.body.style.overflow="hidden";depth=0;shown=0;cam=0;lastCam=0;tiers=[];cur=-1;trail=[];DV.textContent="0";size();muBtn();music.start();if(!fish.length)initFish();
   M.innerHTML='<div class="dcard"><p>Kraunama…</p></div>';if(!raf)raf=requestAnimationFrame(loop);
-  if(!sw.length)loadSwimmers();
+  loadSwimmers();
   try{st=await api("/api/dive/start?tok="+tok())}catch(e){M.innerHTML='<div class="dcard"><p>Nepavyko prisijungti. Bandyk vėliau.</p></div>';return}
   if(!st.prompts||!st.prompts.length){M.innerHTML='<div class="dcard"><p>Šiandien klausimų nėra.</p></div>';return}
-  const done=st.done||{};depth=Object.values(done).reduce((s,x)=>s+(x.gain||0),0);moveCap();
+  const done=st.done||{};Object.keys(done).forEach(k=>{tiers[+k]=done[k].ok===false?-1:done[k].tier});depth=Object.values(done).reduce((s,x)=>s+(x.gain||0),0);shown=depth;cam=depth*1.5;lastCam=cam;DV.textContent=fmt(depth);moveCap(0);hud();
   const n=Object.keys(done).length;
   if(n>=st.prompts.length)return fin();
-  M.innerHTML=`<div class="dcard"><h2>Nardymas</h2><p>${st.prompts.length} klausimai apie lietuvių muziką. Kuo rečiau kiti žaidėjai taip atsako, tuo giliau nusileidi.</p><p>Rašyk dainos pavadinimą pats, be pasiūlymų. Klaidas pataisysime, o tu patvirtinsi. Kiekvienam klausimui – 25 s.</p><p>Nišiniai atsakymai vertinami daugiausia: populiari daina duos mažai, retai minima – labai daug.</p>${n?`<p>Jau atsakyta: ${n} iš ${st.prompts.length}.</p>`:""}<button class="btn" id="dvGo">${n?"Tęsti":"Pradėti nardymą"}</button></div>`;
-  document.getElementById("dvGo").onclick=()=>ask(n)}
+  M.innerHTML=`<div class="dcard"><h2>Nardymas #${st.n}</h2><p>${st.prompts.length} klausimai apie lietuvių muziką. Kuo mažiau klausoma daina ir kuo rečiau kiti žaidėjai taip atsako, tuo giliau nusileidi.</p><p>Rašyk dainos pavadinimą pats, be pasiūlymų. Tinka tik atsakymai, kurie atitinka klausimą. Kiekvienam klausimui – 25 s.</p>${n?`<p>Jau atsakyta: ${n} iš ${st.prompts.length}.</p>`:""}<button class="btn" id="dvGo">${n?"Tęsti":"Pradėti nardymą"}</button></div>`;
+  document.getElementById("dvGo").onclick=()=>{music.start();ask(n)}}
 function ask(i){
-  const p=st.prompts[i];if(!p)return fin();busy=false;const t0=Date.now(),LIM=25000;let pend=null;
-  M.innerHTML=`<div class="dcard"><div class="step">Klausimas ${i+1} iš ${st.prompts.length}</div><h2>${esc(p.text)}</h2><div class="tm"><i id="dvT"></i></div><input id="dvQ" type="text" placeholder="Įrašyk vieną dainą…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Dainos pavadinimas"><div class="dnote" id="dvNt" aria-live="polite"></div><button class="btn" id="dvOk">Nardyti</button><button class="btn alt" id="dvSk">Neatsakysiu</button></div>`;
-  const Q=document.getElementById("dvQ"),T=document.getElementById("dvT"),NT=document.getElementById("dvNt");Q.focus({preventScroll:true});
-  clearInterval(tmr);tmr=setInterval(()=>{const k=Math.max(0,1-(Date.now()-t0)/LIM);T.style.transform="scaleX("+k+")";if(k<=0){clearInterval(tmr);send(0)}},100);
+  const p=st.prompts[i];if(!p)return fin();busy=false;cur=i;hud();const t0=Date.now(),LIM=25000;let pend=null;
+  M.innerHTML=`<div class="dcard"><div class="step">Klausimas ${i+1} iš ${st.prompts.length}</div>${p.cover?`<img class="qcov" src="${esc(p.cover)}" alt="Albumo viršelis" referrerpolicy="no-referrer">`:""}<h2>${esc(p.text)}</h2><div class="tmw" id="dvTw"><div class="ring"><svg viewBox="0 0 56 56"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" id="dvT" cx="28" cy="28" r="24" stroke-dasharray="150.8" stroke-dashoffset="0"/></svg><b id="dvTn">25</b></div><span>sekundžių liko atsakyti</span></div><input id="dvQ" type="text" placeholder="Įrašyk dainos pavadinimą…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Dainos pavadinimas"><div class="dnote" id="dvNt" aria-live="polite"></div><button class="btn" id="dvOk">Nardyti</button><button class="btn alt" id="dvSk">Neatsakysiu</button></div>`;
+  const Q=document.getElementById("dvQ"),T=document.getElementById("dvT"),TN2=document.getElementById("dvTn"),TW=document.getElementById("dvTw"),NT=document.getElementById("dvNt");Q.focus({preventScroll:true});
+  clearInterval(tmr);tmr=setInterval(()=>{const left=Math.max(0,LIM-(Date.now()-t0)),k=left/LIM;T.style.strokeDashoffset=String(150.8*(1-k));TN2.textContent=Math.ceil(left/1000);TW.classList.toggle("low",left<=7000);if(left<=0){clearInterval(tmr);send(0)}},100);
   Q.oninput=()=>{pend=null;NT.textContent=""};
   async function submit(){
     if(busy)return;const v=Q.value.trim();if(v.length<2){NT.textContent="Įrašyk dainos pavadinimą.";return}
@@ -1247,24 +1335,49 @@ function ask(i){
   async function send(id){if(busy)return;busy=true;clearInterval(tmr);
     let r;try{r=await post("/api/dive/answer",{i:p.i,id,tok:tok()})}catch(e){busy=false;return}
     if(r.error){M.innerHTML='<div class="dcard"><p>Nepavyko išsaugoti atsakymo.</p></div>';return}
-    depth+=r.gain||0;moveCap();result(i,r)}
+    tiers[i]=r.ok?r.tier:-1;cur=-1;depth+=r.gain||0;moveCap(r.gain||0);hud();
+    if(r.ok&&r.tier>=4&&!calm()){DK.classList.remove("pulse");void DK.offsetWidth;DK.classList.add("pulse")}
+    result(i,r)}
 }
 function result(i,r){
-  const last=i+1>=st.prompts.length,top=(r.top||[]).map(x=>`<li><span>${esc(x.title)} · ${esc(x.artist)}</span><b>${x.pct}%</b></li>`).join("");
-  M.innerHTML=`<div class="dcard">${r.ok?`<div class="tier">${esc(r.label)}</div><div class="gain">+${fmt(r.gain)} m</div><p>${esc(r.answer.title)} – ${esc(r.answer.artist)}. ${esc(r.note||"")} Taip atsako apie ${r.pct}% žaidėjų.</p>`:`<div class="tier mute">Nieko nesugavai</div><p>${r.answer?esc(r.answer.title)+" – "+esc(r.answer.artist)+" netinka šiam klausimui.":"Atsakymo nepateikei."} Gylis nepadidėjo.</p>`}<p style="margin-top:12px">Dažniausi atsakymai:</p><ul class="lb2">${top}</ul><button class="btn" id="dvN">${last?"Pamatyti rezultatą":"Leistis giliau"}</button></div>`;
+  const last=i+1>=st.prompts.length;
+  M.innerHTML=`<div class="dcard">${r.ok?`<div class="tier t${r.tier}c">${TE[r.tier]} ${esc(r.label)}</div><div class="gain">+${fmt(r.gain)} m</div><p>${esc(r.note||"")}</p>`:`<div class="tier mute">⬛ Nieko nesugavai</div><p>Šįkart atsakymo nėra, gylis nepadidėjo.</p>`}<p style="font-size:.85rem;opacity:.65">Kokia buvo daina ir ką atsakė kiti, pamatysi pabaigoje.</p><button class="btn" id="dvN">${last?"Pamatyti rezultatą":"Leistis giliau"}</button></div>`;
   document.getElementById("dvN").onclick=()=>last?fin():ask(i+1)}
+function tierOfDepth(d){let t=0;BANDS.forEach((b,i)=>{if(d>=b)t=i});return t}
+function logbook(r){const L=(()=>{try{return JSON.parse(localStorage.getItem("dvlog")||"{}")}catch(e){return{}}})();L.days=L.days||{};
+  if(!L.days[st.day]){L.days[st.day]=r.depth;const keys=Object.keys(L.days).sort();let s=0,prev=new Date(st.day+"T00:00:00Z");
+    for(let k=keys.length-1;k>=0;k--){const dd=new Date(keys[k]+"T00:00:00Z");if(Math.round((prev-dd)/864e5)<=1&&(k===keys.length-1||true)){s++;prev=dd}else break}
+    L.streak=s;try{localStorage.setItem("dvlog",JSON.stringify(L))}catch(e){}}
+  const v=Object.values(L.days);return{played:v.length,avg:v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0,best:v.length?Math.max(...v):0,streak:L.streak||1}}
+function nextDive(){const f=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Vilnius",hour12:false,hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(new Date()),o={};f.forEach(p=>o[p.type]=+p.value);const left=86400-((o.hour%24)*3600+o.minute*60+o.second);return String(Math.floor(left/3600)).padStart(2,"0")+":"+String(Math.floor(left%3600/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0")}
+function chart(r){const W=320,H=120,raw=r.bins,bw=W/raw.length,bins=raw.map((_,i)=>{let v=0;raw.forEach((b,j)=>{v+=b*Math.exp(-Math.pow(i-j,2)/1.6)});return v+1.3*Math.exp(-Math.pow(i-5,2)/9)}),mx=Math.max(1,...bins);let d="M0 "+H;
+  const pts=bins.map((b,i)=>[(i+.5)*bw,H-6-(b/mx)*(H-34)]);d+=" L0 "+pts[0][1];pts.forEach(p=>d+=" L"+p[0]+" "+p[1]);d+=" L"+W+" "+H+" Z";
+  const mx2=Math.min(W-4,Math.max(4,r.depth/1920*W)),col=["#8ecae6","#4cc9f0","#43e6b0","#ffd43b","#ff8a3d","#ff2d95"][tierOfDepth(r.depth)];
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Žaidėjų gylių pasiskirstymas"><defs><linearGradient id="dvcg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8ecae6"/><stop offset=".5" stop-color="#ffd43b"/><stop offset="1" stop-color="#ff2d95"/></linearGradient></defs><path d="${d}" fill="url(#dvcg)" opacity=".4" stroke="url(#dvcg)" stroke-width="2"/><line x1="${mx2}" x2="${mx2}" y1="18" y2="${H}" stroke="${col}" stroke-width="2.5"/><circle cx="${mx2}" cy="18" r="5" fill="${col}"/><text x="${Math.min(W-26,Math.max(26,mx2))}" y="11" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">TU</text></svg>`}
+function logSvg(r){const W=320,H=84,pad=14;let c=0;const pts=[[pad,10]];r.rows.forEach((x,i)=>{c+=x.gain;pts.push([pad+(i+1)*(W-2*pad)/r.rows.length,10+Math.min(1,c/1920)*(H-24)])});
+  const cols=["#8ecae6","#4cc9f0","#43e6b0","#ffd43b","#ff8a3d","#ff2d95"];
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nardymo eiga"><polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="3 4"/>${r.rows.map((x,i)=>`<circle cx="${pts[i+1][0]}" cy="${pts[i+1][1]}" r="7" fill="${x.ok?cols[x.tier]:"#0b1020"}" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/>`).join("")}</svg>`}
 async function fin(){
+  clearInterval(tmr);cur=-1;if(st)hud();
   M.innerHTML='<div class="dcard"><p>Skaičiuojama…</p></div>';
   const nm=(prof.nick||"").trim();let r;try{r=await post("/api/dive/finish",{tok:tok(),nick:nm})}catch(e){r=null}
   if(!r||r.error){M.innerHTML='<div class="dcard"><p>Nepavyko gauti rezultato.</p></div>';return}
-  depth=r.depth;moveCap();
+  depth=r.depth;moveCap(0);const lg=logbook(r),ft=tierOfDepth(r.depth);
+  const emo=r.rows.map(x=>x.ok?TE[x.tier]:"⬛").join(""),txt="Nardymas #"+r.n+" 🌊\n"+r.depth+"\n\n"+emo+"\n"+location.origin;
   const rows=(r.top||[]).map((x,j)=>`<li class="${x.n===nm?"me":""}"><span>${j+1}. ${esc(x.n)}</span><b>${fmt(x.d)} m</b></li>`).join("");
-  const txt="Nardžiau "+fmt(r.depth)+" m žaidime „Atspėk dainą“ – "+location.origin;
-  M.innerHTML=`<div class="dcard"><div class="step">Šiandienos nardymas baigtas</div><div class="gain">${fmt(r.depth)} m</div>${r.rank?`<p>Esi ${r.rank} vietoje iš ${r.total} šiandien.</p>`:`<p>Nustatyk slapyvardį žaidime, kad pateksi į lentelę.</p>`}<p style="margin-top:12px">Giliausi šiandien:</p><ul class="lb2">${rows||"<li>Dar nieko nėra</li>"}</ul><button class="btn" id="dvSh">Dalintis rezultatu</button><button class="btn alt" id="dvCl">Uždaryti</button><p style="font-size:.82rem;opacity:.7">Nauji klausimai atsiras rytoj.</p></div>`;
-  document.getElementById("dvCl").onclick=close;
-  document.getElementById("dvSh").onclick=async()=>{try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);document.getElementById("dvSh").textContent="Nukopijuota!"}}catch(e){}}}
+  const bands=BANDS.map((b,i)=>`<div class="band ${i===ft?"me":""}"><em>${TE[i]}</em><span>${TN[i]}</span><b>${b}${i<5?"–"+(BANDS[i+1]-1):"+"} m</b></div>`).reverse().join("");
+  const catches=r.rows.map(x=>{const o=x.answer?(x.others>0?`${x.others} kit${x.others%10===1&&x.others!==11?"as žaidėjas":"i žaidėjai"} pasirinko tą patį`:"Tik tu pasirinkai šį atsakymą"):"";
+    return `<details><summary><span class="n">${x.ok?TE[x.tier]:"⬛"}</span><span class="a">${x.answer?esc(x.answer.title):"Neatsakyta"}</span><span class="g">${x.ok?"+"+x.gain:"0"}</span><span class="q">${x.cover?"Albumo viršelis":esc(x.text)}</span></summary>${x.answer?`<p>${esc(x.answer.artist)}${x.ok?" · "+esc(TN[x.tier]):""}</p>`:""}${o?`<p>${o}</p>`:""}<p>Dažniausi atsakymai: ${x.top.map(t=>esc(t.title)).join(", ")||"–"}</p></details>`}).join("");
+  M.innerHTML=`<div class="dcard"><div class="step">Nardymas #${r.n} baigtas</div><div class="tier t${ft}c">${TE[ft]} ${TN[ft]}</div><div class="big">${fmt(r.depth)} m</div>${r.better!==null?`<p>Giliau nei ${r.better}% šiandienos žaidėjų.</p>`:`<p>Kol kas per mažai žaidėjų palyginimui.</p>`}${r.rank?`<p>Esi ${r.rank} vietoje iš ${r.total}.</p>`:`<p style="opacity:.7">Nustatyk slapyvardį pagrindiniame ekrane, kad patektum į lentelę.</p>`}
+  <h3>Šiandienos pasiskirstymas</h3>${chart(r)}<h3>Tavo nardymas</h3>${logSvg(r)}<h3>Gylio lygiai</h3>${bands}<h3>Laimikis</h3>${catches}<h3>Giliausi šiandien</h3><ul class="lb2">${rows||"<li>Dar nieko nėra</li>"}</ul>
+  <h3>Žurnalas</h3><div class="stat"><span>Serija <b>${lg.streak}</b></span><span>Žaista <b>${lg.played}</b></span><span>Vidurkis <b>${lg.avg} m</b></span><span>Geriausias <b>${lg.best} m</b></span></div>
+  <button class="btn cy" id="dvSh">Kopijuoti rezultatą</button><button class="btn alt" id="dvCl">Uždaryti</button><p style="font-size:.85rem;opacity:.75;text-align:center">Kitas nardymas už <b id="dvNx">${nextDive()}</b></p></div>`;
+  M.scrollTop=0;document.getElementById("dvCl").onclick=close;
+  const nx=document.getElementById("dvNx");clearInterval(tmr);tmr=setInterval(()=>{if(nx.isConnected)nx.textContent=nextDive();else clearInterval(tmr)},1000);
+  document.getElementById("dvSh").onclick=async()=>{const b=document.getElementById("dvSh");try{await navigator.clipboard.writeText(txt)}catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(_){}ta.remove()}b.textContent="Nukopijuota!";setTimeout(()=>b.textContent="Kopijuoti rezultatą",1800)}}
 document.getElementById("diveBtn").onclick=()=>{document.getElementById("more").hidden=true;open()};
 })();
+
 </script>
 </body>
 </html>
