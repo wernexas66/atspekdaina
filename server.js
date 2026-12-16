@@ -147,9 +147,10 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v19h";
+const VER="v20";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
+const diveH=require("./dive.js")({norm,day,seeded,send:(...a)=>send(...a),readJ:(...a)=>readJ(...a),isBad,rc,UP,getSNAP:()=>SNAP,getYT:()=>YT});
 // ---- YouTube peržiūros bet kuriam atlikėjui (kai pirmą kartą pasirenkamas „Daugiau / Mažiau“) ----
 const YKEY=process.env.YOUTUBE_API_KEY||"",ytDone=new Set();let ytQuota={d:"",n:0};
 async function ytPersist(map){if(UP&&Object.keys(map).length){const a=["HSET","yt"];for(const k in map)a.push(k,String(map[k]));await rc(a)}}
@@ -278,6 +279,7 @@ const server=http.createServer(async(req,res)=>{
       if(a==="leave"){delete r.players[j.pid];const ids=Object.keys(r.players);if(!ids.length)rooms.delete(r.code);else if(r.host===j.pid)r.host=ids[0];return send(res,200,{ok:1})}
       return send(res,200,await mpState(r,j.pid));
     }
+    if(u.pathname.startsWith("/api/dive/"))return diveH(req,res,u,q);
     if(u.pathname==="/api/hl"){
       const ex=q.get("ex"),c=(await pool(names)).filter(x=>String(x.id)!==ex);let t,f;
       const want=q.get("m")||"",needLF=want.startsWith("Last.fm"),needYT=want.startsWith("YouTube");

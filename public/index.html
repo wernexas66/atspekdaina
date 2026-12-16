@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v19h">
+<meta name="app-version" content="v20">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -410,11 +410,52 @@ button,.chip,input{touch-action:manipulation;-webkit-tap-highlight-color:transpa
  footer{font-size:.74rem}
 }
 @media (max-width:360px){html:not([data-theme=light]) .corners .chip{padding:7px 8px;font-size:.74rem}}
+
+/* Nardymas */
+#dive{position:fixed;inset:0;z-index:70;display:none;overflow:hidden;color:#eaf8ff;background:linear-gradient(180deg,var(--c1,#0e6a86),var(--c2,#06324a));transition:background 1.2s}
+#dive.open{display:block}
+#dive canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#dive .dx{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:3;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;backdrop-filter:blur(6px)}
+#dive .dg{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));bottom:max(14px,env(safe-area-inset-bottom));width:70px;z-index:2}
+#dive .dg i{position:absolute;left:34px;top:0;bottom:0;width:2px;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.12))}
+#dive .dg b{position:absolute;left:42px;font-size:.66rem;font-weight:500;opacity:.55;transform:translateY(-50%);white-space:nowrap}
+#dive .dg b::before{content:"";position:absolute;left:-12px;top:50%;width:8px;height:1px;background:rgba(255,255,255,.6)}
+#dive .cap{position:absolute;left:12px;top:0;width:46px;transition:top 1.6s cubic-bezier(.45,.05,.25,1);filter:drop-shadow(0 0 14px rgba(255,45,149,.75))}
+#dive .cap::after{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:60px;transform:translateX(-50%);background:linear-gradient(transparent,rgba(255,255,255,.35))}
+#dive .dep{position:absolute;left:0;top:calc(10px + env(safe-area-inset-top));z-index:3;padding-left:max(14px,env(safe-area-inset-left));font-family:var(--disp,inherit);font-weight:800;font-size:1.6rem;text-shadow:0 0 16px rgba(39,232,216,.6)}
+#dive .dep small{display:block;font-size:.7rem;font-weight:500;opacity:.7;font-family:inherit;letter-spacing:.02em}
+#dive .main{position:absolute;left:calc(86px + env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));bottom:14px;z-index:2;overflow:auto;display:flex;flex-direction:column;align-items:center}
+#dive .dcard{width:100%;max-width:560px;margin:auto 0;background:rgba(8,12,40,.55);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:20px 18px;backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#dive h2{margin:0 0 6px;font-family:var(--disp,inherit);font-size:1.15rem;line-height:1.25}
+#dive p{margin:6px 0;line-height:1.45;opacity:.92}
+#dive .step{font-size:.8rem;opacity:.7;margin-bottom:8px}
+#dive .tm{height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:12px 0}
+#dive .tm i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,var(--cyan,#27e8d8),var(--amber,#ffd43b),var(--pink,#ff2d95))}
+#dive input{width:100%;box-sizing:border-box;padding:14px 16px;font-size:16px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;font-family:inherit;outline:none}
+#dive input:focus{border-color:var(--cyan,#27e8d8);box-shadow:0 0 0 3px rgba(39,232,216,.25)}
+#dive .sg{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#dive .sg button,#dive .btn{font:inherit;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+#dive .sg button small{opacity:.65;margin-left:6px}
+#dive .btn{text-align:center;font-weight:700;margin-top:10px;width:100%;min-height:48px;background:linear-gradient(120deg,var(--pink,#ff2d95),#ff7ac0);border:0;box-shadow:0 0 18px rgba(255,45,149,.4)}
+#dive .btn.alt{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);box-shadow:none}
+#dive .gain{font-family:var(--disp,inherit);font-size:2.2rem;font-weight:800;color:var(--amber,#ffd43b);text-shadow:0 0 18px rgba(255,212,59,.5)}
+#dive .lb2{margin:8px 0 0;padding:0;list-style:none;font-size:.9rem}
+#dive .lb2 li{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.12)}
+#dive .lb2 li.me{color:var(--cyan,#27e8d8);font-weight:700}
+@media (prefers-reduced-motion:reduce){#dive .cap,#dive{transition:none}}
 </style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
 <canvas id="wave" aria-hidden="true"></canvas>
+<div id="dive" role="dialog" aria-modal="true" aria-label="Nardymas">
+<canvas id="dvc"></canvas>
+<button class="dx" id="dvX">Uždaryti</button>
+<div class="dep"><span id="dvD">0</span> m<small>gylis</small></div>
+<div class="dg" id="dvG"><i></i><div class="cap" id="dvCap"><svg viewBox="0 0 46 70" width="46" height="70" aria-hidden="true"><defs><linearGradient id="dgc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8ac4"/><stop offset="1" stop-color="#ff2d95"/></linearGradient></defs><rect x="6" y="4" width="34" height="52" rx="17" fill="url(#dgc)" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><circle cx="23" cy="24" r="9" fill="#082a3a" stroke="#27e8d8" stroke-width="2.5"/><circle cx="20" cy="21" r="2.6" fill="#fff" opacity=".7"/><path d="M14 56l-6 10 11-4zM32 56l6 10-11-4z" fill="#ffd43b"/><circle cx="23" cy="64" r="3" fill="#27e8d8" opacity=".8"/></svg></div></div>
+<div class="main" id="dvM"></div>
+</div>
+
 <div class="corners"><button class="lbtoggle chip" id="lbToggle">Lyderiai</button><button class="chip" id="profBtn" aria-label="Profilis">Profilis</button><button class="chip" id="helpBtn" aria-label="Kaip žaisti">?</button><button class="chip daily" id="dailyBtn" aria-pressed="false">📅 Dienos daina</button></div>
 <canvas id="fx"></canvas>
 <div class="toast" id="toast" hidden></div>
@@ -441,7 +482,7 @@ button,.chip,input{touch-action:manipulation;-webkit-tap-highlight-color:transpa
     <div class="score"><b id="score">0</b>taškai · serija <span id="streak">0</span> · rekordas <span id="best">0</span><br><a href="#" id="nickLink" class="nicklink">Slapyvardis</a></div>
   </header>
   <div class="modes" id="modes"><button data-m="clip" class="on">Klipai</button><button data-m="cover">Viršeliai</button><button id="moreBtn">Kiti žaidimai</button>
-    <div class="more" id="more" hidden><button data-m="speed">60 s</button><button data-m="rounds">10 raundų</button><button data-m="hl">Daugiau / Mažiau</button><button data-m="year">Metai</button><button data-m="artist">Atlikėjas</button><button data-m="reverse">Atbulinis</button><button id="mpBtn">Multiplayer</button></div></div>
+    <div class="more" id="more" hidden><button data-m="speed">60 s</button><button data-m="rounds">10 raundų</button><button data-m="hl">Daugiau / Mažiau</button><button data-m="year">Metai</button><button data-m="artist">Atlikėjas</button><button data-m="reverse">Atbulinis</button><button id="diveBtn">Nardymas</button><button id="mpBtn">Multiplayer</button></div></div>
   <div class="artists" id="artists">
   <div class="chips" id="chips" aria-label="Atlikėjai"></div>
   <button class="artedit" id="artEdit" aria-expanded="false" aria-controls="artMore">Keisti atlikėjus</button>
@@ -1127,6 +1168,68 @@ function kick(){if(!raf)raf=requestAnimationFrame(draw)}
 const a0=au();if(a0){a0.addEventListener("loadstart",()=>analyse(a0.currentSrc||a0.src));a0.addEventListener("playing",()=>{analyse(a0.currentSrc||a0.src);kick()})}
 const sp=window.setPlaying;if(typeof setPlaying==="function"){const o=setPlaying;window.setPlaying=function(p){o(p);if(p)kick()}}
 setInterval(()=>{if(typeof playing!=="undefined"&&playing)kick()},400);
+})();
+
+// Nardymas: kasdienis žaidimas – kuo rečiau kiti žaidėjai taip atsako, tuo giliau nusileidi
+(()=>{
+const D=document.getElementById("dive");if(!D)return;
+const MAXD=1400,M=document.getElementById("dvM"),cap=document.getElementById("dvCap"),G=document.getElementById("dvG"),DV=document.getElementById("dvD"),cv=document.getElementById("dvc"),g=cv.getContext("2d");
+let st=null,depth=0,shown=0,tmr=0,cdn=0,raf=0,bub=[],busy=false;
+const tok=()=>prof.tok,fmt=n=>Math.round(n).toLocaleString("lt-LT");
+const api=async(u,o)=>{const r=await fetch(u,o);return r.json()},post=(u,b)=>api(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+function ticks(){G.querySelectorAll("b").forEach(x=>x.remove());const H=G.clientHeight-70;for(let m=0;m<=MAXD;m+=200){const b=document.createElement("b");b.textContent=m+" m";b.style.top=(35+m/MAXD*H)+"px";G.appendChild(b)}}
+function mix(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t))}
+function bg(){const t=Math.min(1,depth/MAXD),c1=mix([14,106,134],[26,6,60],t),c2=mix([6,50,74],[6,2,18],t);D.style.setProperty("--c1","rgb("+c1+")");D.style.setProperty("--c2","rgb("+c2+")")}
+function moveCap(){const H=G.clientHeight-70;cap.style.top=Math.min(1,depth/MAXD)*H+"px";bg();
+  cancelAnimationFrame(cdn);const from=shown,to=depth,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1600),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;DV.textContent=fmt(shown);if(k<1)cdn=requestAnimationFrame(f)})(t0)}
+function size(){cv.width=D.clientWidth;cv.height=D.clientHeight;ticks();moveCap()}
+function loop(){g.clearRect(0,0,cv.width,cv.height);
+  while(bub.length<46)bub.push({x:Math.random()*cv.width,y:cv.height+Math.random()*cv.height,r:1+Math.random()*4,v:.3+Math.random()*.9});
+  g.fillStyle="rgba(190,240,255,.28)";for(const b of bub){b.y-=b.v;b.x+=Math.sin(b.y/40+b.r)*.3;if(b.y<-10){b.y=cv.height+10;b.x=Math.random()*cv.width}g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}
+  raf=D.classList.contains("open")?requestAnimationFrame(loop):0}
+function close(){D.classList.remove("open");clearInterval(tmr);cancelAnimationFrame(raf);document.body.style.overflow=""}
+document.getElementById("dvX").onclick=close;
+addEventListener("keydown",e=>{if(e.key==="Escape"&&D.classList.contains("open"))close()});
+addEventListener("resize",()=>{if(D.classList.contains("open"))size()});
+async function open(){
+  D.classList.add("open");document.body.style.overflow="hidden";depth=0;shown=0;DV.textContent="0";size();
+  M.innerHTML='<div class="dcard"><p>Kraunama…</p></div>';if(!raf)raf=requestAnimationFrame(loop);
+  try{st=await api("/api/dive/start?tok="+tok())}catch(e){M.innerHTML='<div class="dcard"><p>Nepavyko prisijungti. Bandyk vėliau.</p></div>';return}
+  if(!st.prompts||!st.prompts.length){M.innerHTML='<div class="dcard"><p>Šiandien klausimų nėra.</p></div>';return}
+  const done=st.done||{};depth=Object.values(done).reduce((s,x)=>s+(x.gain||0),0);moveCap();
+  const n=Object.keys(done).length;
+  if(n>=st.prompts.length)return fin();
+  M.innerHTML=`<div class="dcard"><h2>Nardymas</h2><p>${st.prompts.length} klausimai apie lietuvių muziką. Kuo rečiau kiti žaidėjai taip atsako, tuo giliau nusileidi.</p><p>Atsakyk dainos pavadinimu. Kiekvienam klausimui – 30 s. Klausimai šiandien visiems vienodi.</p>${n?`<p>Jau atsakyta: ${n} iš ${st.prompts.length}.</p>`:""}<button class="btn" id="dvGo">${n?"Tęsti":"Pradėti nardymą"}</button></div>`;
+  document.getElementById("dvGo").onclick=()=>ask(n)}
+function ask(i){
+  const p=st.prompts[i];if(!p)return fin();busy=false;let pick=null,t0=Date.now(),LIM=30000;
+  M.innerHTML=`<div class="dcard"><div class="step">Klausimas ${i+1} iš ${st.prompts.length}</div><h2>${esc(p.text)}</h2><div class="tm"><i id="dvT"></i></div><input id="dvQ" type="text" placeholder="Pradėk rašyti dainos pavadinimą…" autocomplete="off" aria-label="Dainos pavadinimas"><div class="sg" id="dvS"></div><button class="btn alt" id="dvSk">Neatsakysiu</button></div>`;
+  const Q=document.getElementById("dvQ"),S=document.getElementById("dvS"),T=document.getElementById("dvT");Q.focus({preventScroll:true});
+  clearInterval(tmr);tmr=setInterval(()=>{const k=Math.max(0,1-(Date.now()-t0)/LIM);T.style.transform="scaleX("+k+")";if(k<=0){clearInterval(tmr);send(0)}},100);
+  let ds,list=[];Q.oninput=()=>{clearTimeout(ds);const v=Q.value.trim();if(v.length<2){S.innerHTML="";return}ds=setTimeout(async()=>{try{list=await api("/api/dive/search?q="+encodeURIComponent(v));if(Q.value.trim()!==v)return;S.innerHTML=list.map((x,j)=>`<button data-j="${j}">${esc(x.title)}<small>${esc(x.artist)}</small></button>`).join("")}catch(e){}},180)};
+  S.onclick=e=>{const b=e.target.closest("button");if(b)send(list[+b.dataset.j].id)};
+  Q.onkeydown=e=>{if(e.key==="Enter"&&list[0])send(list[0].id)};
+  document.getElementById("dvSk").onclick=()=>send(0);
+  async function send(id){if(busy)return;busy=true;clearInterval(tmr);
+    let r;try{r=await post("/api/dive/answer",{i:p.i,id,tok:tok()})}catch(e){busy=false;return}
+    if(r.error){M.innerHTML='<div class="dcard"><p>Nepavyko išsaugoti atsakymo.</p></div>';return}
+    depth+=r.gain||0;moveCap();result(i,r)}
+}
+function result(i,r){
+  const last=i+1>=st.prompts.length,top=(r.top||[]).map(x=>`<li><span>${esc(x.title)} · ${esc(x.artist)}</span><b>${x.pct}%</b></li>`).join("");
+  M.innerHTML=`<div class="dcard">${r.ok?`<div class="gain">+${fmt(r.gain)} m</div><h2>${esc(r.label)}</h2><p>${esc(r.answer.title)} – ${esc(r.answer.artist)}. Taip atsako apie ${r.pct}% žaidėjų.</p>`:`<h2>Neatitiko</h2><p>${r.answer?esc(r.answer.title)+" – "+esc(r.answer.artist)+" netinka šiam klausimui.":"Atsakymo nepateikei."} Gylis nepadidėjo.</p>`}<p style="margin-top:12px">Dažniausi atsakymai:</p><ul class="lb2">${top}</ul><button class="btn" id="dvN">${last?"Pamatyti rezultatą":"Kitas klausimas"}</button></div>`;
+  document.getElementById("dvN").onclick=()=>last?fin():ask(i+1)}
+async function fin(){
+  M.innerHTML='<div class="dcard"><p>Skaičiuojama…</p></div>';
+  const nm=(prof.nick||"").trim();let r;try{r=await post("/api/dive/finish",{tok:tok(),nick:nm})}catch(e){r=null}
+  if(!r||r.error){M.innerHTML='<div class="dcard"><p>Nepavyko gauti rezultato.</p></div>';return}
+  depth=r.depth;moveCap();
+  const rows=(r.top||[]).map((x,j)=>`<li class="${x.n===nm?"me":""}"><span>${j+1}. ${esc(x.n)}</span><b>${fmt(x.d)} m</b></li>`).join("");
+  const txt="Nardžiau "+fmt(r.depth)+" m žaidime „Atspėk dainą“ – "+location.origin;
+  M.innerHTML=`<div class="dcard"><div class="step">Šiandienos nardymas baigtas</div><div class="gain">${fmt(r.depth)} m</div>${r.rank?`<p>Esi ${r.rank} vietoje iš ${r.total} šiandien.</p>`:`<p>Nustatyk slapyvardį žaidime, kad pateksi į lentelę.</p>`}<p style="margin-top:12px">Giliausi šiandien:</p><ul class="lb2">${rows||"<li>Dar nieko nėra</li>"}</ul><button class="btn" id="dvSh">Dalintis rezultatu</button><button class="btn alt" id="dvCl">Uždaryti</button><p style="font-size:.82rem;opacity:.7">Nauji klausimai atsiras rytoj.</p></div>`;
+  document.getElementById("dvCl").onclick=close;
+  document.getElementById("dvSh").onclick=async()=>{try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);document.getElementById("dvSh").textContent="Nukopijuota!"}}catch(e){}}}
+document.getElementById("diveBtn").onclick=()=>{document.getElementById("more").hidden=true;open()};
 })();
 </script>
 </body>
