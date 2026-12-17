@@ -101,7 +101,16 @@ module.exports=function(c){
   const nick=n=>String(n||"").replace(/[<>&"]/g,"").trim().slice(0,16);
   const base=Date.UTC(2026,11,16);
   const num=d=>Math.max(1,Math.round((Date.parse(d+"T00:00:00Z")-base)/864e5));
-  return async function handle(req,res,u,q){
+  async function admin(){
+    const d=day(),P=prompts(d),S=songs(),byKey={};S.list.forEach(x=>byKey[x.key]=x);
+    const board=await ball("dvb:"+d).catch(()=>[]),out=[];
+    for(const p of P){const st=await stats(d,p);
+      const ans=Object.entries(st.h).map(([k,c])=>({k,c:+c})).sort((a,b)=>b.c-a.c).slice(0,10).map(o=>{const x=byKey[o.k];return x?{title:x.title,artist:x.artist,count:o.c,tier:TIERS[tierOf(st.comm(x))]}:null}).filter(Boolean);
+      out.push({i:p.i,text:p.text,cover:!!p.cover,valid:st.valid.length,answers:st.total,top:ans,model:st.top()})}
+    return{day:d,n:num(d),players:board.length,best:board.reduce((m,x)=>Math.max(m,x.d),0),persistent:!!UP,prompts:out}}
+  handle.admin=admin;
+  return handle;
+  async function handle(req,res,u,q){
     const d=day(),P=prompts(d);
     if(u.pathname==="/api/dive/start"){
       const tok=q.get("tok"),mine=tokOk(tok)?await uget(`dvu:${d}:${tok}`):null;

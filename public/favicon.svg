@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><radialGradient id="pg" cx=".3" cy=".25" r=".9"><stop offset="0" stop-color="#ff8ac4"/><stop offset=".5" stop-color="#ff2d95"/><stop offset="1" stop-color="#b8106f"/></radialGradient>
+<linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff2d95"/><stop offset=".5" stop-color="#27e8d8"/><stop offset="1" stop-color="#ffd43b"/></linearGradient>
+<radialGradient id="bgI" cx=".3" cy=".15" r="1"><stop offset="0" stop-color="#4b1f8c"/><stop offset=".6" stop-color="#1f0c42"/><stop offset="1" stop-color="#0d0420"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#bgI)"/><g><circle cx="256" cy="256" r="150.79999999999998" fill="#1b0a3c"/><circle cx="256" cy="256" r="145.60000000000002" fill="none" stroke="#27e8d8" stroke-width="9.100000000000001"/>
+<circle cx="256" cy="256" r="130" fill="url(#pg)"/><ellipse cx="223.5" cy="197.5" rx="65.0" ry="36.400000000000006" fill="#fff" opacity=".28"/>
+<path d="M222.2 201.4L315.8 256L222.2 310.6Z" fill="#fff" stroke="#fff" stroke-width="15.6" stroke-linejoin="round"/></g></svg>

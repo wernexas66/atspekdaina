@@ -2,8 +2,10 @@
 const http=require("http"),fs=require("fs"),path=require("path");
 const PORT=process.env.PORT||3000, DZ=process.env.DZ_BASE||"https://api.deezer.com";
 // Numatyti atlikėjai. Daugiau galima pridėti pačiame puslapyje.
-const ARTISTS=["OG Version","Jazzu","Andrius Mamontovas","Monika Liu","Justinas Jarutis","Jessica Shy","Vaidas Baumila","G&G Sindikatas","Lemon Joy","Foje","Mia","Leon Somov",
-  "Alina Orlova","Lilas ir Innomine","Ten Walls","Donatas Montvydas","Vytautas Kernagis","The Roop","Katarsis","Linas Adomaitis","Monika Linkytė","Silvester Belt","Daddy Was a Milkman","Ieva Narkutė","Mario Basanov","SKAMP","Andrius Pojavis","Ministry of Echology","Gytis Paškevičius","Skylė","Saulius Prūsaitis","Jurga","Ieva Zasimauskaitė"];
+const ARTISTS=["Andrius Mamontovas","Jazzu","Monika Liu","G&G Sindikatas","Foje","Lemon Joy","Jessica Shy","OG Version","The Roop","Alina Orlova"];
+// Papildomi atlikėjai: yra songs.json, ieškomi ir pridedami pačiame puslapyje, bet nėra tarp pradinių
+const EXTRA=["Justinas Jarutis","Vaidas Baumila","Mia","Leon Somov","Lilas ir Innomine","Ten Walls","Donatas Montvydas","Vytautas Kernagis","Katarsis","Linas Adomaitis","Monika Linkytė","Silvester Belt","Daddy Was a Milkman","Ieva Narkutė","Mario Basanov","SKAMP","Andrius Pojavis","Ministry of Echology","Gytis Paškevičius","Skylė","Saulius Prūsaitis","Jurga","Ieva Zasimauskaitė"];
+const KNOWN=[...ARTISTS,...EXTRA];
 const norm=x=>(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Deezer leidžia ~50 užklausų per 5 s, todėl jas siunčiame po vieną
@@ -17,7 +19,7 @@ const HTMLS=new Map();
 async function cached(k,fn,ttl){const c=cache.get(k);if(c&&Date.now()-c.t<ttl)return c.v;const v=await fn();if(v!=null&&!(Array.isArray(v)&&!v.length))cache.set(k,{t:Date.now(),v});return v}
 const findArtist=n=>cached("a:"+norm(n),async()=>{
   let l=[];try{l=((await dz("/search/artist?limit=5&q="+encodeURIComponent(n),true)).data)||[]}catch(e){}
-  if(!l.length){const loc=ARTISTS.find(x=>norm(x)===norm(n));if(loc)return{id:0,name:loc,pic:""}} // pradiniai atlikėjai veikia ir be Deezer
+  if(!l.length){const loc=KNOWN.find(x=>norm(x)===norm(n));if(loc)return{id:0,name:loc,pic:""}} // pradiniai atlikėjai veikia ir be Deezer
   const ex=l.filter(a=>norm(a.name)===norm(n));
   const a=(ex.length?ex:l).sort((x,y)=>(y.nb_fan||0)-(x.nb_fan||0))[0];
   return a?{id:a.id,name:a.name,pic:a.picture_small||a.picture||""}:null;
@@ -148,7 +150,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v26";
+const VER="v27";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 const diveH=require("./dive.js")({norm,day,seeded,send:(...a)=>send(...a),readJ:(...a)=>readJ(...a),isBad,rc,UP,getSNAP:()=>SNAP,getYT:()=>YT});
@@ -188,7 +190,7 @@ const server=http.createServer(async(req,res)=>{
     if(u.pathname==="/api/pics"){const ns=(q.get("a")||"").split("|").filter(Boolean).slice(0,40),o={};await Promise.all(ns.map(async n=>{try{const a=await findArtist(n);if(a&&a.pic)o[n]=a.pic}catch(e){}}));return send(res,200,o)}
     if(u.pathname==="/api/artistsearch"){const qq=q.get("q")||"",nq=norm(qq);
       // pradiniai atlikėjai randami ir be Deezer (kai Deezer blokuoja serverį)
-      const loc=nq?ARTISTS.filter(n=>norm(n).includes(nq)).map(n=>({id:"l:"+n,name:n,picture:""})):[];
+      const loc=nq?KNOWN.filter(n=>norm(n).includes(nq)).map(n=>({id:"l:"+n,name:n,picture:""})):[];
       let l=[];try{l=((await dz("/search/artist?limit=6&q="+encodeURIComponent(qq),true)).data)||[]}catch(e){}
       const out=[...loc,...l.map(a=>({id:a.id,name:a.name,picture:a.picture_small})).filter(a=>!loc.some(x=>norm(x.name)===norm(a.name)))];
       return send(res,200,out.slice(0,8))}
@@ -256,7 +258,7 @@ const server=http.createServer(async(req,res)=>{
       if(j.gift){const g=Math.max(-1000,Math.min(1000,Math.round(+j.gift)||0));if(g){const top=await lbTop("lb:all",1000);for(const x of top)await lbPut("lb:all",x.n,Math.max(0,x.p+g));note="Visiems "+top.length+" žaidėjams "+(g>0?"pridėta ":"atimta ")+Math.abs(g)+" tšk."}}
       const all=await lbTop("lb:all",1000);
       return send(res,200,{note,stats7:await statsOf(7),info:{ver:VER,uptime:Math.round(process.uptime()),cache:cache.size,node:process.version,mem:Math.round(process.memoryUsage().rss/1048576),artists:Object.keys(SNAP).length},diag,all:all.slice(0,200),day:await lbTop(dk,200),banned,cfg,saugykla:UP?"Upstash (nuolatinė)":"atmintis (išsivalo)",
-        stats:{zaidejai:all.length,taskai:all.reduce((a,x)=>a+x.p,0)},rooms:[...rooms.values()].map(r=>({code:r.code,players:Object.keys(r.players).length,phase:r.phase}))});
+        stats:{zaidejai:all.length,taskai:all.reduce((a,x)=>a+x.p,0)},rooms:[...rooms.values()].map(r=>({code:r.code,players:Object.keys(r.players).length,phase:r.phase})),dive:await diveH.admin().catch(()=>null)});
     }
     if(u.pathname==="/api/mp"&&req.method==="POST"){
       const j=await readJ(req),a=j.a,nm=s=>String(s||"").trim().slice(0,16)||"Žaidėjas";
@@ -310,7 +312,7 @@ const server=http.createServer(async(req,res)=>{
     if(u.pathname==="/api/round")return send(res,200,await round(names,q.get("daily")==="1",q.get("mode")==="cover",q.get("id"),q.get("album"),q.get("year")==="1",q.get("opts")==="1",new Set((q.get("ex")||"").split(",").filter(Boolean).slice(-80))));
     if(u.pathname==="/api/search")return send(res,200,await search(q.get("q")||"",q.get("daily")==="1"?ARTISTS:names,q.get("album")==="1"));
     if(/^\/fonts\/[a-z0-9.-]+\.woff2$/.test(u.pathname)){try{const d=fs.readFileSync(ap(u.pathname.slice(1)));res.writeHead(200,{"Content-Type":"font/woff2","Cache-Control":"public, max-age=31536000, immutable"});return res.end(d)}catch(e){return send(res,404,{error:"Nerasta"})}}
-    const ST={"/og.png":"image/png","/favicon.png":"image/png","/favicon.ico":"image/x-icon","/apple-touch-icon.png":"image/png"};
+    const ST={"/og.png":"image/png","/favicon.png":"image/png","/favicon.ico":"image/x-icon","/apple-touch-icon.png":"image/png","/favicon.svg":"image/svg+xml"};
     if(ST[u.pathname]){try{const d=fs.readFileSync(ap(u.pathname.slice(1)));res.writeHead(200,{"Content-Type":ST[u.pathname],"Cache-Control":"public, max-age=86400"});return res.end(d)}catch(e){return send(res,404,{error:"Nerasta"})}}
     // puslapio adresas įrašomas į nuorodų peržiūros (og:) žymas pagal tai, kuriuo adresu atidaryta svetainė
     let host=req.headers["x-forwarded-host"]||req.headers.host||"";if(!/^[a-z0-9.-]+(:\d+)?$/i.test(host))host="atspekdaina.eu";
@@ -322,14 +324,14 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-cache",...(gz?{"Content-Encoding":"gzip"}:{})});res.end(gz?H.gz:H.raw);
   }catch(e){send(res,500,{error:e.message})}
 });
-if(process.argv.includes("--build")||process.argv.includes("--youtube")){(async()=>{const o={};if(process.argv.includes("--youtube")){Object.assign(o,JSON.parse(fs.readFileSync(ap("songs.json"),"utf8")))}else{if(process.argv.includes("--add")){try{Object.assign(o,JSON.parse(fs.readFileSync(path.join(__dirname,"songs.json"),"utf8")))}catch(e){}}for(const n of ARTISTS){if(o[n]&&o[n].length)continue;o[n]=await deepTracks(n);console.log(n+":",o[n].length)}}
+if(process.argv.includes("--build")||process.argv.includes("--youtube")){(async()=>{const o={};if(process.argv.includes("--youtube")){Object.assign(o,JSON.parse(fs.readFileSync(ap("songs.json"),"utf8")))}else{if(process.argv.includes("--add")){try{Object.assign(o,JSON.parse(fs.readFileSync(path.join(__dirname,"songs.json"),"utf8")))}catch(e){}}for(const n of KNOWN){if(o[n]&&o[n].length)continue;o[n]=await deepTracks(n);console.log(n+":",o[n].length)}}
   if(!process.argv.includes("--youtube")){fs.writeFileSync(path.join(__dirname,"songs.json"),JSON.stringify(o));console.log("Išsaugota songs.json");}
     const YK=process.env.YOUTUBE_API_KEY;
     if(YK){
       const yget=async(p,pr)=>{const u=new URL("https://www.googleapis.com/youtube/v3/"+p);for(const k in pr)u.searchParams.set(k,pr[k]);u.searchParams.set("key",YK);return(await fetch(u)).json()};
       const clean=x=>norm(String(x).replace(/\(.*?\)|\[.*?\]|official.*|music video.*|lyric.*/ig,""));
       const yt={};
-      for(const n of ARTISTS){
+      for(const n of KNOWN){
         if(!o[n])continue;try{
           const s=await yget("search",{part:"snippet",q:n,type:"channel",maxResults:1});const ch=s.items&&s.items[0];if(!ch){console.log("YouTube: nerastas kanalas",n);continue}
           const cid=(ch.id&&ch.id.channelId)||ch.snippet.channelId;

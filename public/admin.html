@@ -40,6 +40,7 @@ pre{white-space:pre-wrap;background:rgba(9,23,34,.6);border:1px solid var(--line
  <div class="card"><h2>Apžvalga</h2><div class="stats" id="st"></div><div class="hint" id="info"></div></div>
 
  <div class="card"><h2>Statistika (7 dienos)</h2><div style="overflow-x:auto"><table id="s7"></table></div><div class="hint">Atidarymai – puslapio užkrovimai (įskaitant robotus), lankytojai – apytiksliai pagal unikalius adresus. Be Upstash skaitikliai išsivalo perkrovus serverį.</div></div>
+ <div class="card"><h2>Nardymas – šiandienos atsakymai</h2><div class="hint" id="dvInfo"></div><div id="dvTop"></div></div>
  <div class="card"><h2>Žaidėjai</h2>
   <div class="row"><input id="fl" placeholder="Ieškoti žaidėjo..."><div class="tabs" style="margin:0"><button id="tAll" class="on">Viso</button><button id="tDay">Šiandien</button></div></div>
   <div id="o"></div></div>
@@ -86,6 +87,9 @@ function show(d){if(d.error){$("panel").hidden=true;$("msg").className="hint err
  if(document.activeElement!==$("bn"))$("bn").value=d.cfg.banner||"";if(document.activeElement!==$("mu"))$("mu").value=String(d.cfg.mult);
  if(d.stats7){var cols=[["u","Lankytojai"],["visits","Atidarymai"],["rounds","Klipai"],["cover","Viršeliai"],["year","Metai"],["hl","Daugiau/Mažiau"],["daily","Dienos daina"],["scores","Taškai pateikti"],["rooms","Kambariai"]];
   $("s7").innerHTML="<tr><th>Diena</th>"+cols.map(function(c){return "<th>"+c[1]+"</th>"}).join("")+"</tr>"+d.stats7.map(function(r,i){return "<tr><td>"+(i===0?"<b>Šiandien</b>":r.d.slice(5))+"</td>"+cols.map(function(c){return "<td>"+(r[c[0]]||0)+"</td>"}).join("")+"</tr>"}).join("")}
+ if(d.dive){var D=d.dive;$("dvInfo").textContent="Nardymas #"+D.n+" ("+D.day+") · baigė žaidėjų: "+D.players+(D.best?" · giliausias "+D.best+" m":"")+(D.persistent?"":" · be Upstash atsakymai išsivalo perkrovus serverį");
+  $("dvTop").innerHTML=D.prompts.map(function(p){return '<div style="margin:12px 0 4px"><b>'+(p.i+1)+'. '+esc(p.text)+(p.cover?' (albumo viršelis)':'')+'</b><div class="hint">Tinkamų atsakymų: '+p.valid+' · atsakymų šiandien: '+p.answers+'</div>'+
+   (p.top.length?'<table>'+p.top.map(function(a,j){return '<tr><td>'+(j+1)+'</td><td>'+esc(a.title)+' – '+esc(a.artist)+'</td><td>'+a.count+'×</td><td>'+esc(a.tier)+'</td></tr>'}).join("")+'</table>':'<div class="hint">Dar niekas neatsakė. Pagal populiarumą dažniausi: '+p.model.map(function(m){return esc(m.title)}).join(", ")+'</div>')+'</div>'}).join("")}
  if(d.diag){$("dgo").hidden=false;$("dgo").textContent=JSON.stringify(d.diag,null,1)}
  draw();
  $("rm").innerHTML=d.rooms.length?d.rooms.map(function(r){return '<div class="r"><span class="n">'+esc(r.code)+' · '+r.players+' žaid. · '+esc(r.phase)+'</span><button data-c="'+esc(r.code)+'">Uždaryti</button></div>'}).join(""):"<p class=hint>Nėra</p>";
