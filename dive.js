@@ -1,5 +1,7 @@
 // „Nardymas“: kasdienis žaidimas – 7 atviri klausimai apie lietuvių muziką. Kuo mažiau klausoma daina ir kuo rečiau ją renkasi kiti, tuo giliau nusileidi.
 // Dainos imamos iš songs.json (Deezer nereikia). Populiarumas: YouTube peržiūros (youtube.json); kai atsiranda žaidėjų atsakymų (Upstash), jie vis labiau lemia retumą.
+const fs=require("fs"),path=require("path");
+let RK=null;const ranks=()=>{if(RK)return RK;try{RK=JSON.parse(fs.readFileSync(path.join(__dirname,"rank.json"),"utf8"))}catch(e){RK={}}return RK};
 module.exports=function(c){
   const{norm,day,seeded,send,readJ,isBad,rc,UP,getSNAP,getYT}=c;
   const mem={cnt:{},usr:{},board:{}};
@@ -10,9 +12,9 @@ module.exports=function(c){
     const S=getSNAP(),YT=getYT();if(CACHE&&CACHE.src===S)return CACHE;
     const by={},list=[];
     for(const k in S)for(const t of S[k]){const key=core(t.title)+"|"+norm(t.artist);if(!core(t.title))continue;
-      const v=+YT[t.id]||0;
-      if(by[key]){if(v>by[key].views)by[key].views=v;continue}
-      const x={id:t.id,title:t.title,artist:disp(t.artist),album:t.album||"",albumId:t.albumId||0,cover:t.coverBig||t.cover||"",key,ct:core(t.title),views:v,feat:/feat|ft\.|\bsu\b/i.test(t.title+" "+t.artist)};by[key]=x;list.push(x)}
+      const v=+YT[t.id]||0,rk=+ranks()[t.id]||0;
+      if(by[key]){if(v>by[key].views)by[key].views=v;if(rk>by[key].rank)by[key].rank=rk;continue}
+      const x={id:t.id,title:t.title,artist:disp(t.artist),album:t.album||"",albumId:t.albumId||0,cover:t.coverBig||t.cover||"",key,ct:core(t.title),views:v,rank:rk,feat:/feat|ft\.|\bsu\b/i.test(t.title+" "+t.artist)};by[key]=x;list.push(x)}
     const byId={};list.forEach(x=>byId[x.id]=x);
     return CACHE={src:S,list,byId};
   }
@@ -75,9 +77,11 @@ module.exports=function(c){
   async function stats(d,p){
     const{list}=songs(),valid=list.filter(p.test),h=await hgetall(`dv:${d}:${p.i}`);
     let total=0,mx=0;for(const k in h){total+=+h[k];mx=Math.max(mx,+h[k])}
-    const known=valid.filter(x=>x.views>0).map(x=>x.views).sort((a,b)=>a-b),low=known.length?known[Math.floor(known.length*.25)]:0;
-    const vv=valid.map(x=>({x,v:x.views>0?x.views:low})).sort((a,b)=>b.v-a.v),N=vv.length,cv={};
-    vv.forEach((o,i)=>{cv[o.x.key]=!known.length||N<2?.5:1-i/(N-1)});
+    // populiarumas: Deezer reitingas (turime visoms dainoms) + YouTube peržiūros (kur yra); kuo daugiau klausoma, tuo „įprasčiau“
+    const pct=(key)=>{const kn=valid.filter(x=>x[key]>0).map(x=>x[key]).sort((a,b)=>a-b);if(!kn.length)return null;const low=kn[Math.floor(kn.length*.25)];
+      const vv=valid.map(x=>({x,v:x[key]>0?x[key]:low})).sort((a,b)=>b.v-a.v),N=vv.length,o={};vv.forEach((q,i)=>{o[q.x.key]=N<2?.5:1-i/(N-1)});return o};
+    const pr=pct("rank"),pv=pct("views"),cv={};
+    valid.forEach(x=>{const a=pr?pr[x.key]:null,b=pv?pv[x.key]:null;cv[x.key]=a!==null&&b!==null?(a+b)/2:a!==null?a:b!==null?b:.5});
     const w=total/(total+K2);
     const comm=x=>(1-w)*cv[x.key]+w*(mx?(+h[x.key]||0)/mx:0);
     return{valid,h,total,comm,top:()=>valid.map(x=>({x,c:comm(x)})).sort((a,b)=>b.c-a.c).slice(0,3).map(o=>({title:o.x.title,artist:o.x.artist}))};

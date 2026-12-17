@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Atspėk lietuvišką dainą iš 0,2 sekundės. Klipai, albumų viršeliai, 60 s iššūkis ir dienos daina. Nemokamai ir be registracijos.">
 <meta name="twitter:image" content="__ORIGIN__/og.png">
 <meta name="theme-color" content="#0b1b28">
-<meta name="app-version" content="v21">
+<meta name="app-version" content="v26">
 <link rel="canonical" href="https://atspekdaina.eu/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atspėk dainą","url":"https://atspekdaina.eu/","description":"Nemokamas lietuviškų dainų spėjimo žaidimas: atspėk dainą iš trumpo klipo.","applicationCategory":"GameApplication","image":"https://atspekdaina.eu/og.png","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -368,8 +368,9 @@ html:not([data-theme=light]) .corners .chip.daily[aria-pressed=true]{background:
 /* v19f: fone judanti garso banga */
 #wave{position:fixed;left:0;right:0;top:50%;height:46vh;transform:translateY(-50%);width:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity .8s}
 #wave.on{opacity:.26}
+@media (max-width:700px){#wave{top:auto;bottom:0;transform:none;height:38vh}#wave.on{opacity:.55}}
 [data-theme=light] #wave.on{opacity:.2}
-@media (prefers-reduced-motion:reduce){#wave{display:none}}
+
 
 /* v19g: grojimo mygtukas ir garso slankiklis */
 html:not([data-theme=light]) #play{width:76px;height:76px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#ff8ac4 0,var(--pink) 48%,#c2147a 100%);color:#fff;box-shadow:0 0 0 3px #1b0a3c,0 0 0 5px rgba(39,232,216,.85),0 0 28px rgba(255,45,149,.55),inset 0 2px 6px rgba(255,255,255,.35);transition:transform .15s,box-shadow .25s}
@@ -491,6 +492,21 @@ button,.chip,input{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 #dive .lb2{margin:8px 0 0;padding:0;list-style:none;font-size:.9rem}
 #dive .lb2 li{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.12)}
 #dive .lb2 li.me{color:var(--cyan,#27e8d8);font-weight:700}
+/* v26: papildomas gražinimas */
+#dive .dcard.tc{border-color:color-mix(in srgb,var(--tc) 70%,transparent);box-shadow:0 14px 44px rgba(0,0,0,.4),0 0 38px color-mix(in srgb,var(--tc) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.14)}
+#dive .shake{animation:dvs .4s}
+@keyframes dvs{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+#dive .prog i.pop{animation:ppop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes ppop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+#dive .legend{display:flex;flex-direction:column;gap:5px;margin:12px 0 4px}
+#dive .legend div{display:flex;align-items:center;gap:10px;font-size:.88rem;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.06);border-left:3px solid var(--lc)}
+#dive .legend b{flex:1;font-weight:600}
+#dive .legend span{opacity:.65;font-variant-numeric:tabular-nums}
+#dive .hero{font-family:var(--disp,inherit);font-size:2.1rem;line-height:1.05;margin:0 0 6px;background:linear-gradient(100deg,#fff,#27e8d8 55%,#ff8ac4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#dive .gain.cnt,#dive .big.cnt{font-variant-numeric:tabular-nums}
+#dive .tier{animation:tpop .6s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tpop{from{transform:scale(.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){#dive .shake,#dive .tier,#dive .prog i.pop{animation:none}}
 @media (max-width:560px){#dive .dtop{flex-wrap:wrap}#dive .prog{order:3;width:100%;justify-content:center;margin-top:8px}#dive .dg{top:calc(92px + env(safe-area-inset-top))}#dive .main{top:calc(94px + env(safe-area-inset-top))}}
 @media (max-width:420px){#dive .prog i{width:12px;height:12px}#dive .dep{font-size:1.35rem}#dive .dctl button{padding:7px 10px}}
 @media (prefers-reduced-motion:reduce){#dive .cap,#dive{transition:none}#dive .cap.sink svg,#dive .dcard{animation:none}}
@@ -1180,9 +1196,10 @@ t.addEventListener("click",()=>{t.classList.add("dance");clearTimeout(t._d);t._d
 
 // v19f: fone judanti garso banga. Jei naršyklė gali nuskaityti klipą – banga seka tikrą garsą; jei ne – ritmiškai juda imituota.
 (()=>{
-const cv=document.getElementById("wave");if(!cv||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
-const g=cv.getContext("2d"),BARS=72,FR=30;let W=0,H=0,dpr=1,raf=0,an=null,anSrc="",sm=new Float32Array(BARS),AC=null;
-function size(){dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)}
+const cv=document.getElementById("wave");if(!cv)return;
+// v26: bangos piešimas lengvesnis telefonams (mažiau stulpelių, ≤40 kadrų/s, mažesnis DPR), analizė veikia ir senesniuose iPhone, nebeišjungiama dėl „Reduce motion“
+const g=cv.getContext("2d"),FR=30;let BARS=72,W=0,H=0,dpr=1,raf=0,an=null,anSrc="",sm=new Float32Array(BARS),AC=null,lastT=0,small=false;
+function size(){small=innerWidth<700;dpr=Math.min(small?1.25:2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);const nb=small?36:72;if(nb!==BARS){BARS=nb;sm=new Float32Array(BARS)}}
 addEventListener("resize",size);size();
 // spektras (FFT) iš atsiųsto klipo, kad banga atitiktų tikrą garsą
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
@@ -1190,28 +1207,31 @@ function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j
 async function analyse(src){
   if(!src||/^(data|blob):/.test(src)||src===anSrc)return;anSrc=src;an=null;
   try{const r=await fetch(src,{mode:"cors"});if(!r.ok)return;const buf=await r.arrayBuffer();
-    AC=AC||new(window.AudioContext||window.webkitAudioContext)();const d=await AC.decodeAudioData(buf);if(anSrc!==src)return;
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended"&&AC.resume)AC.resume().catch(()=>{});const d=await new Promise((ok,no)=>{const p=AC.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)});if(anSrc!==src)return;
     const x=d.getChannelData(0),sr=d.sampleRate,N=1024,hop=Math.floor(sr/FR),frames=Math.floor((x.length-N)/hop),out=new Uint8Array(frames*BARS),re=new Float32Array(N),im=new Float32Array(N);
     const edge=[];for(let b=0;b<=BARS;b++)edge.push(Math.max(1,Math.round(Math.pow(b/BARS,2)*(N/2-1))+1)); // žemi tonai tankiau
     for(let f=0;f<frames;f++){for(let i=0;i<N;i++){re[i]=x[f*hop+i]*(.5-.5*Math.cos(2*Math.PI*i/N));im[i]=0}fft(re,im);
       for(let b=0;b<BARS;b++){let m=0,a=edge[b],c=Math.max(edge[b+1],a+1);for(let k=a;k<c&&k<N/2;k++)m=Math.max(m,Math.hypot(re[k],im[k]));out[f*BARS+b]=Math.min(255,Math.round(Math.sqrt(m/18)*255))}}
-    if(anSrc===src){an={frames,out}}}catch(e){an=null}}
+    if(anSrc===src){an={frames,out,bars:BARS}}}catch(e){an=null;if(!analyse.retry||analyse.retry!==src){analyse.retry=src;const s0=src;anSrc="";setTimeout(()=>{if(!an)analyse(s0)},1500)}}}
 const au=()=>typeof audio!=="undefined"?audio:null;
 function level(b,t){ // 0..1 vienam stulpeliui
   const a=au();
-  if(an&&a&&!a.paused){const f=Math.max(0,Math.min(an.frames-1,Math.floor(a.currentTime*FR)));return an.out[f*BARS+b]/255}
+  if(an&&a&&!a.paused){const f=Math.max(0,Math.min(an.frames-1,Math.floor(a.currentTime*FR)));const bb=Math.min(an.bars-1,Math.floor(b*an.bars/BARS));return an.out[f*an.bars+bb]/255}
   const x=b/BARS;return Math.max(0,.5+.5*Math.sin(t*5.2+b*.55)*Math.sin(t*1.7+b*.21)+.18*Math.sin(t*9+b*1.3))*(1-.55*x)}
 function draw(ts){
+  if(ts-lastT<24){raf=requestAnimationFrame(draw);return}lastT=ts;
   const t=ts/1000,on=typeof playing!=="undefined"&&playing;g.clearRect(0,0,W,H);
-  const cx=W/2,mid=H/2,gap=W/BARS,bw=Math.max(2,gap*.5);
+  const cx=W/2,mid=small?H-8:H/2,gap=W/BARS,bw=Math.max(2,gap*.5);
   const grd=g.createLinearGradient(0,0,W,0);grd.addColorStop(0,"#ff2d95");grd.addColorStop(.5,"#27e8d8");grd.addColorStop(1,"#ffd43b");
   g.fillStyle=grd;g.strokeStyle=grd;
+  const st=small?9:7,hs=[[],[],[],[]];
   for(let b=0;b<BARS;b++){ // stulpeliai: žemi tonai viduryje, aukšti kraštuose
     const tgt=on?level(b,t):0;sm[b]+=(tgt-sm[b])*(tgt>sm[b]?.5:.12);
-    const h=Math.max(2,sm[b]*H*.46),xL=cx-(b+.5)*gap,xR=cx+(b+.5)*gap;
-    for(const x of[xL,xR]){for(let y=0;y<h;y+=7){const k=1-y/h;g.globalAlpha=.25+.75*k;g.fillRect(x-bw/2,mid-y-bw,bw,bw);g.fillRect(x-bw/2,mid+y,bw,bw)}}}
+    const h=Math.max(2,sm[b]*H*(small?.92:.46)),xL=cx-(b+.5)*gap,xR=cx+(b+.5)*gap;
+    for(const x of[xL,xR]){for(let y=0;y<h;y+=st){const k=1-y/h,bk=k>.75?3:k>.5?2:k>.25?1:0;hs[bk].push(x-bw/2,mid-y-bw,x-bw/2,small?-99:mid+y)}}}
+  hs.forEach((a,i)=>{if(!a.length)return;g.globalAlpha=.25+.25*i;g.beginPath();for(let j=0;j<a.length;j+=4){g.rect(a[j],a[j+1],bw,bw);g.rect(a[j+2],a[j+3],bw,bw)}g.fill()});
   g.globalAlpha=.55;g.lineWidth=1.2; // dvi lygios juostos kaip spalvotos bangos
-  for(let k=0;k<2;k++){g.beginPath();for(let x=0;x<=W;x+=8){const e=sm[Math.min(BARS-1,Math.floor(Math.abs(x-cx)/gap))];const y=mid+Math.sin(x/W*6.3+t*(1.4+k*.6)+k*2)*(10+e*H*.16)*(k?-1:1);x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  for(let k=0;k<2;k++){g.beginPath();for(let x=0;x<=W;x+=8){const e=sm[Math.min(BARS-1,Math.floor(Math.abs(x-cx)/gap))];const y=(small?mid-H*.3:mid)+Math.sin(x/W*6.3+t*(1.4+k*.6)+k*2)*(10+e*H*(small?.12:.16))*(k?-1:1);x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
   g.globalAlpha=1;
   const alive=on||sm.some(v=>v>.02);cv.classList.toggle("on",on);
   raf=alive?requestAnimationFrame(draw):0}
@@ -1225,9 +1245,9 @@ setInterval(()=>{if(typeof playing!=="undefined"&&playing)kick()},400);
 (()=>{
 const D=document.getElementById("dive");if(!D)return;
 const MAXD=1800,M=document.getElementById("dvM"),cap=document.getElementById("dvCap"),G=document.getElementById("dvG"),DV=document.getElementById("dvD"),cv=document.getElementById("dvc"),g=cv.getContext("2d"),PR=document.getElementById("dvP"),GP=document.getElementById("dvGp"),DK=document.getElementById("dvDark"),MU=document.getElementById("dvMu");
-const TN=["Planktonas","Sardinė","Menkė","Tunas","Banginis","Krakenas"],TE=["🫧","🐟","🐠","🦈","🐋","🦑"],BANDS=[0,451,801,1101,1401,1701];
-const MORE=["Jurga","SKAMP","Katarsis","Naktinės personos","Ieva Zasimauskaitė","Donatas Montvydas","Vytautas Kernagis","Mantas Jankavičius","Ten Walls","Alanas Chošnau","Jurgis Didžiulis","Saulius Prūsaitis","Silvester Belt","Vilija Matačiūnaitė","Merūnas Vitulskis","Mindaugas Stasiulis","Sasha Song","Rokas Yan","Girmantė Vaitkutė","Aistė Smilgevičiūtė","Linas Adomaitis","The Roop","Andrius Pojavis","Gabrielė Vilkickytė","Liepa","Miglė Siliūnaitė","Pienas","Alina Orlova","Lilas ir Innomine","Mia"];
-let st=null,depth=0,shown=0,tmr=0,cdn=0,raf=0,busy=false,sw=[],fish=[],bub=[],trail=[],cam=0,lastCam=0,tiers=[],cur=-1,swLoad=false,rays=[];
+const TC=["#8ecae6","#4cc9f0","#43e6b0","#ffd43b","#ff8a3d","#ff2d95"],TN=["Planktonas","Sardinė","Menkė","Tunas","Banginis","Krakenas"],TE=["🫧","🐟","🐠","🦈","🐋","🦑"],BANDS=[0,451,801,1101,1401,1701];
+const MORE=["Jurga","SKAMP","Katarsis","Naktinės personos","Ieva Zasimauskaitė","Donatas Montvydas","Vytautas Kernagis","Mantas Jankavičius","Ten Walls","Alanas Chošnau","Jurgis Didžiulis","Saulius Prūsaitis","Silvester Belt","Merūnas Vitulskis","Mindaugas Stasiulis","Sasha Song","Rokas Yan","Girmantė Vaitkutė","Aistė Smilgevičiūtė","Linas Adomaitis","The Roop","Andrius Pojavis","Gabrielė Vilkickytė","Liepa","Miglė Siliūnaitė","Pienas","Alina Orlova","Lilas ir Innomine","Mia"];
+let st=null,depth=0,shown=0,tmr=0,cdn=0,raf=0,busy=false,sw=[],fish=[],bub=[],trail=[],cam=0,lastCam=0,tiers=[],cur=-1,swLoad=false,rays=[],jf=[],pings=[],bursts=[],snow=[];
 const tok=()=>prof.tok,fmt=n=>Math.round(n).toLocaleString("lt-LT");
 const api=async(u,o)=>{const r=await fetch(u,o);return r.json()},post=(u,b)=>api(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -1238,19 +1258,51 @@ function moveCap(gain){const H=G.clientHeight-70;cap.style.top=Math.min(1,depth/
   if(gain>0&&!calm()){cap.classList.remove("sink");void cap.offsetWidth;cap.classList.add("sink");setTimeout(()=>cap.classList.remove("sink"),2500);GP.textContent="+"+fmt(gain)+" m";GP.classList.remove("go");void GP.offsetWidth;GP.classList.add("go")}
   cancelAnimationFrame(cdn);const from=shown,to=depth,t0=performance.now(),DUR=2400;(function f(t){const k=Math.min(1,(t-t0)/DUR),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;DV.textContent=fmt(shown);if(k<1)cdn=requestAnimationFrame(f)})(t0)}
 function size(){const dp=Math.min(2,devicePixelRatio||1);cv.width=D.clientWidth*dp;cv.height=D.clientHeight*dp;cv.__dp=dp;ticks();moveCap(0);rays=Array.from({length:7},(_,i)=>({x:(i+.5)/7,w:.04+Math.random()*.07,ph:Math.random()*9}))}
-function hud(){PR.innerHTML=st.prompts.map((p,i)=>`<i class="${tiers[i]!==undefined?"t"+(tiers[i]<0?9:tiers[i]):""} ${i===cur?"now":""}"></i>`).join("")}
+let lastHud=-1;function hud(){PR.innerHTML=st.prompts.map((p,i)=>`<i class="${tiers[i]!==undefined?"t"+(tiers[i]<0?9:tiers[i]):""} ${i===cur?"now":""} ${i===lastHud?"pop":""}"></i>`).join("");lastHud=-1}
 // ---- ambientinė muzika (be įrašų, generuojama naršyklėje) ----
-const music=(()=>{let ac=null,lp,mg,tm=0,i=0,on=false,muted=false,dep=0;try{muted=localStorage.getItem("dvmute")==="1"}catch(e){}
+const music=(()=>{let ac=null,sx,lp,mg,tm=0,i=0,on=false,muted=false,dep=0;try{muted=localStorage.getItem("dvmute")==="1"}catch(e){}
   const CH=[[110,164.8,220,277.2],[87.3,130.8,174.6,220],[98,146.8,196,247],[82.4,123.5,164.8,207.7]];
-  function init(){if(ac)return true;const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;ac=new A();mg=ac.createGain();mg.gain.value=0;lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1600;lp.Q.value=.6;lp.connect(mg);mg.connect(ac.destination);
+  function init(){if(ac)return true;const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;ac=new A();sx=ac.createGain();sx.gain.value=.8;sx.connect(ac.destination);mg=ac.createGain();mg.gain.value=0;lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1600;lp.Q.value=.6;lp.connect(mg);mg.connect(ac.destination);
     const len=ac.sampleRate*3,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let b=0;for(let k=0;k<len;k++){b=(b+.02*(Math.random()*2-1))/1.02;d[k]=b*3.2}
     const ns=ac.createBufferSource();ns.buffer=buf;ns.loop=true;const ng=ac.createGain();ng.gain.value=.18;const lf=ac.createOscillator(),lg=ac.createGain();lf.frequency.value=.09;lg.gain.value=.1;lf.connect(lg);lg.connect(ng.gain);lf.start();ns.connect(ng);ng.connect(lp);ns.start();return true}
   function chord(){if(!ac||!on)return;const c=CH[i++%CH.length],t=ac.currentTime;c.forEach((f,k)=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=k%2?"triangle":"sine";o.frequency.value=f*(1+(Math.random()-.5)*.004);gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.11,t+2.6);gg.gain.linearRampToValueAtTime(0,t+7.4);o.connect(gg);gg.connect(lp);o.start(t);o.stop(t+7.6)});
     if(Math.random()<.6){const o=ac.createOscillator(),gg=ac.createGain(),f=c[2]*2*(Math.random()<.5?1:1.5);o.type="sine";o.frequency.value=f;const t2=t+1.5+Math.random()*3;gg.gain.setValueAtTime(0,t2);gg.gain.linearRampToValueAtTime(.045,t2+.05);gg.gain.exponentialRampToValueAtTime(.0005,t2+2.4);o.connect(gg);gg.connect(lp);o.start(t2);o.stop(t2+2.5)}}
   function vol(){if(!ac)return;mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.linearRampToValueAtTime(on&&!muted?.5:0,ac.currentTime+1.2)}
   const api={start(){on=true;if(muted||!init())return;ac.resume&&ac.resume();vol();clearInterval(tm);chord();tm=setInterval(chord,5200);api.depth(dep)},stop(){on=false;clearInterval(tm);vol();setTimeout(()=>{if(!on&&ac&&ac.suspend)ac.suspend()},1500)},
-    depth(t){dep=t;if(lp)lp.frequency.setTargetAtTime(1700-1250*t,ac.currentTime,.8)},
+    x(){return ac&&on&&!muted?{ac,out:sx}:null},depth(t){dep=t;if(lp)lp.frequency.setTargetAtTime(1700-1250*t,ac.currentTime,.8)},
     toggle(){muted=!muted;try{localStorage.setItem("dvmute",muted?"1":"0")}catch(e){}if(!muted&&on){api.start()}else vol();return muted},get muted(){return muted}};return api})();
+
+// ---- garso efektai (taip pat generuojami naršyklėje) ----
+const sfx=(()=>{
+  const N=[0,0];function note(f,t0,d,type,v,f2){const x=music.x();if(!x)return;const{ac,out}=x,t=ac.currentTime+t0,o=ac.createOscillator(),gg=ac.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(v||.2,t+.012);gg.gain.exponentialRampToValueAtTime(.0004,t+d);o.connect(gg);gg.connect(out);o.start(t);o.stop(t+d+.05)}
+  function noise(t0,d,f1,f2,v,q){const x=music.x();if(!x)return;const{ac,out}=x,t=ac.currentTime+t0,len=Math.max(1,Math.floor(ac.sampleRate*d)),b=ac.createBuffer(1,len,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<len;i++)a[i]=Math.random()*2-1;
+    const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type="bandpass";fl.Q.value=q||1.2;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2,t+d);const gg=ac.createGain();gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(v,t+d*.25);gg.gain.linearRampToValueAtTime(0,t+d);s.connect(fl);fl.connect(gg);gg.connect(out);s.start(t)}
+  const PEN=[261.6,329.6,392,523.3,659.3,784,1046.5];
+  return{
+    q(){note(392,0,.18,"sine",.14,520);note(587,.09,.22,"sine",.12,780);note(2200,.02,.05,"sine",.03,900)},       // klausimas atsiranda
+    pick(){note(700,0,.07,"triangle",.1,900)},                                                                   // patvirtinimas / paspaudimas
+    tick(k){note(k<=3?1320:880,0,.06,"square",k<=3?.07:.045)},                                                  // laikmatis
+    miss(){note(220,0,.5,"sawtooth",.1,110);note(165,.12,.6,"sine",.14,80);noise(0,.5,500,120,.05,.8)},         // nieko nesugavai
+    sink(g){const d=1.4+Math.min(1.4,g/200);noise(0,d,1800,180,.09+Math.min(.1,g/2500),.9);note(140,0,d,"sine",.1,55)},// leidimasis
+    tier(t){const b=[0,2,4,6,8,10][t];
+      if(t===0){note(PEN[1],0,.25,"sine",.13)}
+      else if(t===1){note(PEN[1],0,.22,"sine",.14);note(PEN[2],.1,.3,"sine",.14)}
+      else if(t===2){[0,1,2].forEach(i=>note(PEN[i+1],i*.09,.34,"triangle",.14))}
+      else if(t===3){[1,2,3,4].forEach(i=>note(PEN[i],i*.08,.4,"triangle",.15));note(PEN[0]/2,0,.7,"sine",.12)}
+      else if(t===4){[1,2,3,4,5].forEach(i=>note(PEN[i],i*.085,.55,"triangle",.14));note(PEN[0]/2,0,1.1,"sine",.2,PEN[0]/4);noise(0,1,600,90,.06,.7)}
+      else{[2,3,4,5,6,6].forEach((q,i)=>note(PEN[q]*(i>4?1.5:1),i*.075,.8,"sine",.12));[0,1,2].forEach(i=>note(PEN[i]/2,i*.09,1.4,"sawtooth",.045));note(PEN[0]/4,0,1.6,"sine",.28,PEN[0]/8);noise(0,1.4,900,60,.1,.6)}},
+    done(t){[0,2,4,5].forEach((q,i)=>note(PEN[q],i*.13,.9,"triangle",.14));note(PEN[0]/2,0,1.4,"sine",.15)}
+  }})();
+
+function countUp(el,to,dur,pre){if(!el)return;pre=pre||"";const fin=()=>{el.textContent=pre+fmt(to)+" m"};if(calm()){fin();return}const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);if(!el.isConnected)return;if(k<1){el.textContent=pre+fmt(to*e)+" m";requestAnimationFrame(f)}else fin()})(t0)}
+function capPos(){const rc=cap.getBoundingClientRect(),dr=D.getBoundingClientRect();return{x:rc.left-dr.left+23,y:rc.top-dr.top+30}}
+function ping(){if(calm())return;const p=capPos();pings.push({x:p.x,y:p.y,r:6,l:1})}
+function burst(t){if(calm())return;const p=capPos(),n=10+t*9,c=TC[t];for(let i=0;i<n;i++){const a=Math.random()*6.283,v=1+Math.random()*(2+t);bursts.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:1,r:1.5+Math.random()*(2+t*.5),c})}}
+function initJelly(){jf=Array.from({length:6},(_,i)=>({x:Math.random(),y:Math.random(),s:.8+Math.random()*1.1,z:.3+Math.random()*.4,ph:Math.random()*9,h:[280,200,320,170,300,190][i]}));snow=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),z:.2+Math.random()*.8,r:.6+Math.random()*1.4}))}
+function drawJelly(f,W,H,t,cm,al){const P=H+300,x=f.x*W+Math.sin(t*.3+f.ph)*30,y=(((f.y*H-cm*f.z)%P)+P)%P-150,r=22*f.s,pul=1+.12*Math.sin(t*2+f.ph);
+  g.save();g.globalAlpha=al*(.8+.2*f.z);const gr=g.createRadialGradient(x,y,2,x,y,r*2.6);gr.addColorStop(0,"hsla("+f.h+",90%,70%,.6)");gr.addColorStop(1,"hsla("+f.h+",90%,60%,0)");g.fillStyle=gr;g.beginPath();g.arc(x,y,r*2.6,0,7);g.fill();
+  g.fillStyle="hsla("+f.h+",85%,72%,.6)";g.strokeStyle="hsla("+f.h+",90%,85%,.9)";g.lineWidth=1.2;g.beginPath();g.ellipse(x,y,r*pul,r*.8/pul,0,Math.PI,0);g.closePath();g.fill();g.stroke();
+  g.lineWidth=1.4;for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(x+k*r*.4,y);for(let j=1;j<=6;j++)g.lineTo(x+k*r*.4+Math.sin(t*2+j*.9+k+f.ph)*4,y+j*r*.5);g.stroke()}g.restore()}
 function muBtn(){MU.classList.toggle("off",music.muted);MU.setAttribute("aria-label",music.muted?"Muzika išjungta":"Muzika įjungta")}
 MU.onclick=()=>{music.toggle();muBtn()};
 // ---- plaukiojantys atlikėjai: žmogaus figūra su atlikėjo veidu + žuvys ----
@@ -1292,6 +1344,8 @@ function loop(ts){const t=ts/1000,dp=cv.__dp||1,W=cv.width/dp,H=cv.height/dp,red
   if(!reduce){g.save();g.globalCompositeOperation="lighter";for(const r of rays){const a=(.09*(1-dsh*1.15))*(.6+.4*Math.sin(t*.5+r.ph));if(a<=.004)continue;const x=r.x*W+Math.sin(t*.2+r.ph)*30,w=r.w*W,top=-cam*.2;const gr=g.createLinearGradient(0,top,0,top+H*.9);gr.addColorStop(0,"rgba(180,240,255,"+a+")");gr.addColorStop(1,"rgba(180,240,255,0)");g.fillStyle=gr;g.beginPath();g.moveTo(x-w*.3,top);g.lineTo(x+w*.3,top);g.lineTo(x+w*1.6,top+H*.9);g.lineTo(x-w*1.2,top+H*.9);g.fill()}g.restore()}
   // paviršius tolsta aukštyn
   const sy=-cam*.55;if(sy>-60){g.fillStyle="rgba(210,245,255,.55)";g.fillRect(0,sy,W,2);const gr=g.createLinearGradient(0,sy-120,0,sy+10);gr.addColorStop(0,"rgba(190,240,255,0)");gr.addColorStop(1,"rgba(190,240,255,.35)");g.fillStyle=gr;g.fillRect(0,sy-120,W,130)}
+  if(dsh>.28){const al=Math.min(1,(dsh-.28)*2.4);for(const j of jf)drawJelly(j,W,H,reduce?0:t,cam,al)}
+  g.fillStyle="#cfefff";for(const m of snow){const y=(((m.y*H-cam*m.z*.9+t*(reduce?0:6)*m.z)%H)+H)%H;g.globalAlpha=.12+.25*m.z*Math.min(1,.4+dsh);g.beginPath();g.arc(m.x*W,y,m.r,0,7);g.fill()}g.globalAlpha=1;
   for(const f of fish){if(!reduce)f.x+=f.v;if(f.x>1.12)f.x=-.1;if(f.x<-.12)f.x=1.1;drawFish(f,W,H,reduce?0:t,cam)}
   for(const o of sw){if(!reduce)o.x+=o.v*(1+sp*.02);if(o.x>1.1||o.x<-.1)rotate(o);swimmer(o,reduce?0:t,W,H,cam)}
   // burbulai: kai leidžiamės – greitai kyla aukštyn
@@ -1301,13 +1355,15 @@ function loop(ts){const t=ts/1000,dp=cv.__dp||1,W=cv.width/dp,H=cv.height/dp,red
   // kapsulės burbulų pėdsakas
   if(cap.classList.contains("sink")&&!reduce){const rc=cap.getBoundingClientRect(),dr=D.getBoundingClientRect();if(trail.length<90)for(let k=0;k<2;k++)trail.push({x:rc.left-dr.left+23+(Math.random()-.5)*20,y:rc.top-dr.top+8,r:1.5+Math.random()*3.5,l:1,vx:(Math.random()-.5)*.5})}
   g.fillStyle="rgba(255,255,255,.55)";for(let k=trail.length-1;k>=0;k--){const b=trail[k];b.y-=1.3+sp*.1;b.x+=b.vx;b.l-=.016;if(b.l<=0){trail.splice(k,1);continue}g.globalAlpha=b.l*.7;g.beginPath();g.arc(b.x,b.y,b.r*b.l+.5,0,7);g.fill()}g.globalAlpha=1;
+  for(let k=pings.length-1;k>=0;k--){const p=pings[k];p.r+=3.4;p.l-=.014;if(p.l<=0){pings.splice(k,1);continue}g.strokeStyle="rgba(120,255,240,"+(p.l*.55)+")";g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.stroke()}
+  for(let k=bursts.length-1;k>=0;k--){const b=bursts[k];b.x+=b.vx;b.y+=b.vy;b.vx*=.97;b.vy=b.vy*.97-.02;b.l-=.016;if(b.l<=0){bursts.splice(k,1);continue}g.globalAlpha=b.l;g.shadowColor=b.c;g.shadowBlur=10;g.fillStyle=b.c;g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}g.shadowBlur=0;g.globalAlpha=1;
   raf=D.classList.contains("open")?requestAnimationFrame(loop):0}
 function close(){D.classList.remove("open");clearInterval(tmr);cancelAnimationFrame(raf);cancelAnimationFrame(cdn);raf=0;music.stop();document.body.style.overflow=""}
 document.getElementById("dvX").onclick=close;
 addEventListener("keydown",e=>{if(e.key==="Escape"&&D.classList.contains("open"))close()});
 addEventListener("resize",()=>{if(D.classList.contains("open"))size()});
 async function open(){
-  D.classList.add("open");document.body.style.overflow="hidden";depth=0;shown=0;cam=0;lastCam=0;tiers=[];cur=-1;trail=[];DV.textContent="0";size();muBtn();music.start();if(!fish.length)initFish();
+  D.classList.add("open");document.body.style.overflow="hidden";depth=0;shown=0;cam=0;lastCam=0;tiers=[];cur=-1;trail=[];DV.textContent="0";size();muBtn();music.start();if(!fish.length){initFish();initJelly()}
   M.innerHTML='<div class="dcard"><p>Kraunama…</p></div>';if(!raf)raf=requestAnimationFrame(loop);
   loadSwimmers();
   try{st=await api("/api/dive/start?tok="+tok())}catch(e){M.innerHTML='<div class="dcard"><p>Nepavyko prisijungti. Bandyk vėliau.</p></div>';return}
@@ -1315,33 +1371,34 @@ async function open(){
   const done=st.done||{};Object.keys(done).forEach(k=>{tiers[+k]=done[k].ok===false?-1:done[k].tier});depth=Object.values(done).reduce((s,x)=>s+(x.gain||0),0);shown=depth;cam=depth*1.5;lastCam=cam;DV.textContent=fmt(depth);moveCap(0);hud();
   const n=Object.keys(done).length;
   if(n>=st.prompts.length)return fin();
-  M.innerHTML=`<div class="dcard"><h2>Nardymas #${st.n}</h2><p>${st.prompts.length} klausimai apie lietuvių muziką. Kuo mažiau klausoma daina ir kuo rečiau kiti žaidėjai taip atsako, tuo giliau nusileidi.</p><p>Rašyk dainos pavadinimą pats, be pasiūlymų. Tinka tik atsakymai, kurie atitinka klausimą. Kiekvienam klausimui – 25 s.</p>${n?`<p>Jau atsakyta: ${n} iš ${st.prompts.length}.</p>`:""}<button class="btn" id="dvGo">${n?"Tęsti":"Pradėti nardymą"}</button></div>`;
+  M.innerHTML=`<div class="dcard"><div class="hero">Nardymas #${st.n}</div><p>${st.prompts.length} klausimai apie lietuvių muziką. Kuo mažiau klausoma daina ir kuo rečiau kiti žaidėjai taip atsako, tuo giliau nusileidi.</p><p>Rašyk dainos pavadinimą pats, be pasiūlymų. Tinka tik atsakymai, kurie atitinka klausimą. Kiekvienam klausimui – 25 s.</p><div class="legend">${TN.map((n,i)=>`<div style="--lc:${TC[i]}"><span style="opacity:1">${TE[i]}</span><b>${n}</b><span>${BANDS[i]}${i<5?"–"+(BANDS[i+1]-1):"+"} m</span></div>`).join("")}</div>${n?`<p>Jau atsakyta: ${n} iš ${st.prompts.length}.</p>`:""}<button class="btn" id="dvGo">${n?"Tęsti":"Pradėti nardymą"}</button></div>`;
   document.getElementById("dvGo").onclick=()=>{music.start();ask(n)}}
 function ask(i){
-  const p=st.prompts[i];if(!p)return fin();busy=false;cur=i;hud();const t0=Date.now(),LIM=25000;let pend=null;
-  M.innerHTML=`<div class="dcard"><div class="step">Klausimas ${i+1} iš ${st.prompts.length}</div>${p.cover?`<img class="qcov" src="${esc(p.cover)}" alt="Albumo viršelis" referrerpolicy="no-referrer">`:""}<h2>${esc(p.text)}</h2><div class="tmw" id="dvTw"><div class="ring"><svg viewBox="0 0 56 56"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" id="dvT" cx="28" cy="28" r="24" stroke-dasharray="150.8" stroke-dashoffset="0"/></svg><b id="dvTn">25</b></div><span>sekundžių liko atsakyti</span></div><input id="dvQ" type="text" placeholder="Įrašyk dainos pavadinimą…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Dainos pavadinimas"><div class="dnote" id="dvNt" aria-live="polite"></div><button class="btn" id="dvOk">Nardyti</button><button class="btn alt" id="dvSk">Neatsakysiu</button></div>`;
+  const p=st.prompts[i];if(!p)return fin();busy=false;cur=i;hud();const t0=Date.now(),LIM=25000;let pend=null,lastTick=0;
+  sfx.q();ping();M.innerHTML=`<div class="dcard"><div class="step">Klausimas ${i+1} iš ${st.prompts.length}</div>${p.cover?`<img class="qcov" src="${esc(p.cover)}" alt="Albumo viršelis" referrerpolicy="no-referrer">`:""}<h2>${esc(p.text)}</h2><div class="tmw" id="dvTw"><div class="ring"><svg viewBox="0 0 56 56"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" id="dvT" cx="28" cy="28" r="24" stroke-dasharray="150.8" stroke-dashoffset="0"/></svg><b id="dvTn">25</b></div><span>sekundžių liko atsakyti</span></div><input id="dvQ" type="text" placeholder="Įrašyk dainos pavadinimą…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Dainos pavadinimas"><div class="dnote" id="dvNt" aria-live="polite"></div><button class="btn" id="dvOk">Nardyti</button><button class="btn alt" id="dvSk">Neatsakysiu</button></div>`;
   const Q=document.getElementById("dvQ"),T=document.getElementById("dvT"),TN2=document.getElementById("dvTn"),TW=document.getElementById("dvTw"),NT=document.getElementById("dvNt");Q.focus({preventScroll:true});
-  clearInterval(tmr);tmr=setInterval(()=>{const left=Math.max(0,LIM-(Date.now()-t0)),k=left/LIM;T.style.strokeDashoffset=String(150.8*(1-k));TN2.textContent=Math.ceil(left/1000);TW.classList.toggle("low",left<=7000);if(left<=0){clearInterval(tmr);send(0)}},100);
+  clearInterval(tmr);tmr=setInterval(()=>{const left=Math.max(0,LIM-(Date.now()-t0)),k=left/LIM;T.style.strokeDashoffset=String(150.8*(1-k));TN2.textContent=Math.ceil(left/1000);TW.classList.toggle("low",left<=7000);{const sc=Math.ceil(left/1000);if(sc<=5&&sc>0&&sc!==lastTick){lastTick=sc;sfx.tick(sc)}}if(left<=0){clearInterval(tmr);send(0)}},100);
   Q.oninput=()=>{pend=null;NT.textContent=""};
   async function submit(){
     if(busy)return;const v=Q.value.trim();if(v.length<2){NT.textContent="Įrašyk dainos pavadinimą.";return}
     if(pend&&pend.v===v)return send(pend.id);
     busy=true;let m;try{m=await api("/api/dive/match?i="+p.i+"&q="+encodeURIComponent(v))}catch(e){busy=false;NT.textContent="Nepavyko, bandyk dar kartą.";return}busy=false;
-    if(m.none){NT.innerHTML="„"+esc(v)+"“: nieko neradau. Pabandyk kitaip.";return}
+    if(m.none){NT.innerHTML="„"+esc(v)+"“: nieko neradau. Pabandyk kitaip.";Q.classList.remove("shake");void Q.offsetWidth;Q.classList.add("shake");sfx.miss();return}
     if(m.exact){return send(m.id)}
-    pend={v,id:m.id};NT.innerHTML="„"+esc(v)+"“ → <b>„"+esc(m.title)+"“</b> ("+esc(m.artist)+")<br><small>paspausk dar kartą, kad patvirtintum, arba pataisyk</small>"}
+    sfx.pick();pend={v,id:m.id};NT.innerHTML="„"+esc(v)+"“ → <b>„"+esc(m.title)+"“</b> ("+esc(m.artist)+")<br><small>paspausk dar kartą, kad patvirtintum, arba pataisyk</small>"}
   document.getElementById("dvOk").onclick=submit;Q.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();submit()}};
   document.getElementById("dvSk").onclick=()=>send(0);
   async function send(id){if(busy)return;busy=true;clearInterval(tmr);
     let r;try{r=await post("/api/dive/answer",{i:p.i,id,tok:tok()})}catch(e){busy=false;return}
     if(r.error){M.innerHTML='<div class="dcard"><p>Nepavyko išsaugoti atsakymo.</p></div>';return}
-    tiers[i]=r.ok?r.tier:-1;cur=-1;depth+=r.gain||0;moveCap(r.gain||0);hud();
+    tiers[i]=r.ok?r.tier:-1;cur=-1;lastHud=i;depth+=r.gain||0;moveCap(r.gain||0);hud();if(r.ok){sfx.tier(r.tier);burst(r.tier);setTimeout(()=>sfx.sink(r.gain),260)}else sfx.miss();
     if(r.ok&&r.tier>=4&&!calm()){DK.classList.remove("pulse");void DK.offsetWidth;DK.classList.add("pulse")}
     result(i,r)}
 }
 function result(i,r){
   const last=i+1>=st.prompts.length;
-  M.innerHTML=`<div class="dcard">${r.ok?`<div class="tier t${r.tier}c">${TE[r.tier]} ${esc(r.label)}</div><div class="gain">+${fmt(r.gain)} m</div><p>${esc(r.note||"")}</p>`:`<div class="tier mute">⬛ Nieko nesugavai</div><p>Šįkart atsakymo nėra, gylis nepadidėjo.</p>`}<p style="font-size:.85rem;opacity:.65">Kokia buvo daina ir ką atsakė kiti, pamatysi pabaigoje.</p><button class="btn" id="dvN">${last?"Pamatyti rezultatą":"Leistis giliau"}</button></div>`;
+  M.innerHTML=`<div class="dcard ${r.ok?"tc":""}" ${r.ok?`style="--tc:${TC[r.tier]}"`:""}>${r.ok?`<div class="tier t${r.tier}c">${TE[r.tier]} ${esc(r.label)}</div><div class="gain cnt" id="dvGn">+0 m</div><p>${esc(r.note||"")}</p>`:`<div class="tier mute">⬛ Nieko nesugavai</div><p>Šįkart atsakymo nėra, gylis nepadidėjo.</p>`}<p style="font-size:.85rem;opacity:.65">Kokia buvo daina ir ką atsakė kiti, pamatysi pabaigoje.</p><button class="btn" id="dvN">${last?"Pamatyti rezultatą":"Leistis giliau"}</button></div>`;
+  if(r.ok){const e=document.getElementById("dvGn");countUp(e,r.gain,900,"+")}
   document.getElementById("dvN").onclick=()=>last?fin():ask(i+1)}
 function tierOfDepth(d){let t=0;BANDS.forEach((b,i)=>{if(d>=b)t=i});return t}
 function logbook(r){const L=(()=>{try{return JSON.parse(localStorage.getItem("dvlog")||"{}")}catch(e){return{}}})();L.days=L.days||{};
@@ -1362,17 +1419,17 @@ async function fin(){
   M.innerHTML='<div class="dcard"><p>Skaičiuojama…</p></div>';
   const nm=(prof.nick||"").trim();let r;try{r=await post("/api/dive/finish",{tok:tok(),nick:nm})}catch(e){r=null}
   if(!r||r.error){M.innerHTML='<div class="dcard"><p>Nepavyko gauti rezultato.</p></div>';return}
-  depth=r.depth;moveCap(0);const lg=logbook(r),ft=tierOfDepth(r.depth);
+  depth=r.depth;moveCap(0);const lg=logbook(r),ft=tierOfDepth(r.depth);sfx.done(ft);
   const emo=r.rows.map(x=>x.ok?TE[x.tier]:"⬛").join(""),txt="Nardymas #"+r.n+" 🌊\n"+r.depth+"\n\n"+emo+"\n"+location.origin;
   const rows=(r.top||[]).map((x,j)=>`<li class="${x.n===nm?"me":""}"><span>${j+1}. ${esc(x.n)}</span><b>${fmt(x.d)} m</b></li>`).join("");
   const bands=BANDS.map((b,i)=>`<div class="band ${i===ft?"me":""}"><em>${TE[i]}</em><span>${TN[i]}</span><b>${b}${i<5?"–"+(BANDS[i+1]-1):"+"} m</b></div>`).reverse().join("");
   const catches=r.rows.map(x=>{const o=x.answer?(x.others>0?`${x.others} kit${x.others%10===1&&x.others!==11?"as žaidėjas":"i žaidėjai"} pasirinko tą patį`:"Tik tu pasirinkai šį atsakymą"):"";
     return `<details><summary><span class="n">${x.ok?TE[x.tier]:"⬛"}</span><span class="a">${x.answer?esc(x.answer.title):"Neatsakyta"}</span><span class="g">${x.ok?"+"+x.gain:"0"}</span><span class="q">${x.cover?"Albumo viršelis":esc(x.text)}</span></summary>${x.answer?`<p>${esc(x.answer.artist)}${x.ok?" · "+esc(TN[x.tier]):""}</p>`:""}${o?`<p>${o}</p>`:""}<p>Dažniausi atsakymai: ${x.top.map(t=>esc(t.title)).join(", ")||"–"}</p></details>`}).join("");
-  M.innerHTML=`<div class="dcard"><div class="step">Nardymas #${r.n} baigtas</div><div class="tier t${ft}c">${TE[ft]} ${TN[ft]}</div><div class="big">${fmt(r.depth)} m</div>${r.better!==null?`<p>Giliau nei ${r.better}% šiandienos žaidėjų.</p>`:`<p>Kol kas per mažai žaidėjų palyginimui.</p>`}${r.rank?`<p>Esi ${r.rank} vietoje iš ${r.total}.</p>`:`<p style="opacity:.7">Nustatyk slapyvardį pagrindiniame ekrane, kad patektum į lentelę.</p>`}
+  M.innerHTML=`<div class="dcard tc" style="--tc:${TC[ft]}"><div class="step">Nardymas #${r.n} baigtas</div><div class="tier t${ft}c">${TE[ft]} ${TN[ft]}</div><div class="big cnt" id="dvBig">0 m</div>${r.better!==null?`<p>Giliau nei ${r.better}% šiandienos žaidėjų.</p>`:`<p>Kol kas per mažai žaidėjų palyginimui.</p>`}${r.rank?`<p>Esi ${r.rank} vietoje iš ${r.total}.</p>`:`<p style="opacity:.7">Nustatyk slapyvardį pagrindiniame ekrane, kad patektum į lentelę.</p>`}
   <h3>Šiandienos pasiskirstymas</h3>${chart(r)}<h3>Tavo nardymas</h3>${logSvg(r)}<h3>Gylio lygiai</h3>${bands}<h3>Laimikis</h3>${catches}<h3>Giliausi šiandien</h3><ul class="lb2">${rows||"<li>Dar nieko nėra</li>"}</ul>
   <h3>Žurnalas</h3><div class="stat"><span>Serija <b>${lg.streak}</b></span><span>Žaista <b>${lg.played}</b></span><span>Vidurkis <b>${lg.avg} m</b></span><span>Geriausias <b>${lg.best} m</b></span></div>
   <button class="btn cy" id="dvSh">Kopijuoti rezultatą</button><button class="btn alt" id="dvCl">Uždaryti</button><p style="font-size:.85rem;opacity:.75;text-align:center">Kitas nardymas už <b id="dvNx">${nextDive()}</b></p></div>`;
-  M.scrollTop=0;document.getElementById("dvCl").onclick=close;
+  M.scrollTop=0;countUp(document.getElementById("dvBig"),r.depth,1400,"");burst(ft);document.getElementById("dvCl").onclick=close;
   const nx=document.getElementById("dvNx");clearInterval(tmr);tmr=setInterval(()=>{if(nx.isConnected)nx.textContent=nextDive();else clearInterval(tmr)},1000);
   document.getElementById("dvSh").onclick=async()=>{const b=document.getElementById("dvSh");try{await navigator.clipboard.writeText(txt)}catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(_){}ta.remove()}b.textContent="Nukopijuota!";setTimeout(()=>b.textContent="Kopijuoti rezultatą",1800)}}
 document.getElementById("diveBtn").onclick=()=>{document.getElementById("more").hidden=true;open()};

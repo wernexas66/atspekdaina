@@ -2,7 +2,8 @@
 const http=require("http"),fs=require("fs"),path=require("path");
 const PORT=process.env.PORT||3000, DZ=process.env.DZ_BASE||"https://api.deezer.com";
 // Numatyti atlikėjai. Daugiau galima pridėti pačiame puslapyje.
-const ARTISTS=["OG Version","Jazzu","Andrius Mamontovas","Monika Liu","Justinas Jarutis","Jessica Shy","Vaidas Baumila","G&G Sindikatas","Lemon Joy","Foje","Mia","Leon Somov"];
+const ARTISTS=["OG Version","Jazzu","Andrius Mamontovas","Monika Liu","Justinas Jarutis","Jessica Shy","Vaidas Baumila","G&G Sindikatas","Lemon Joy","Foje","Mia","Leon Somov",
+  "Alina Orlova","Lilas ir Innomine","Ten Walls","Donatas Montvydas","Vytautas Kernagis","The Roop","Katarsis","Linas Adomaitis","Monika Linkytė","Silvester Belt","Daddy Was a Milkman","Ieva Narkutė","Mario Basanov","SKAMP","Andrius Pojavis","Ministry of Echology","Gytis Paškevičius","Skylė","Saulius Prūsaitis","Jurga","Ieva Zasimauskaitė"];
 const norm=x=>(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Deezer leidžia ~50 užklausų per 5 s, todėl jas siunčiame po vieną
@@ -147,7 +148,7 @@ async function mpState(r,pid){
     pl:P.map(p=>({n:p.name,s:p.score,d:!!p.ans})).sort((a,b)=>b.s-a.s),
     cur:live?{preview:c.preview,start:c.start,t0:c.t0,...(rev?{title:c.title,artist:c.artist,album:c.album,cover:c.cover}:{})}:null};
 }
-const VER="v21";
+const VER="v26";
 const ap=n=>[path.join(__dirname,"public",n),path.join(__dirname,n)].find(p=>fs.existsSync(p))||path.join(__dirname,"public",n);
 let YT={};try{YT=JSON.parse(fs.readFileSync(ap("youtube.json"),"utf8"))}catch(e){}
 const diveH=require("./dive.js")({norm,day,seeded,send:(...a)=>send(...a),readJ:(...a)=>readJ(...a),isBad,rc,UP,getSNAP:()=>SNAP,getYT:()=>YT});
@@ -321,7 +322,7 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-cache",...(gz?{"Content-Encoding":"gzip"}:{})});res.end(gz?H.gz:H.raw);
   }catch(e){send(res,500,{error:e.message})}
 });
-if(process.argv.includes("--build")||process.argv.includes("--youtube")){(async()=>{const o={};if(process.argv.includes("--youtube")){Object.assign(o,JSON.parse(fs.readFileSync(ap("songs.json"),"utf8")))}else for(const n of ARTISTS){o[n]=await deepTracks(n);console.log(n+":",o[n].length)}
+if(process.argv.includes("--build")||process.argv.includes("--youtube")){(async()=>{const o={};if(process.argv.includes("--youtube")){Object.assign(o,JSON.parse(fs.readFileSync(ap("songs.json"),"utf8")))}else{if(process.argv.includes("--add")){try{Object.assign(o,JSON.parse(fs.readFileSync(path.join(__dirname,"songs.json"),"utf8")))}catch(e){}}for(const n of ARTISTS){if(o[n]&&o[n].length)continue;o[n]=await deepTracks(n);console.log(n+":",o[n].length)}}
   if(!process.argv.includes("--youtube")){fs.writeFileSync(path.join(__dirname,"songs.json"),JSON.stringify(o));console.log("Išsaugota songs.json");}
     const YK=process.env.YOUTUBE_API_KEY;
     if(YK){
